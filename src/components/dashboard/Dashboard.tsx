@@ -10,6 +10,7 @@ import GrowthChart from "./GrowthChart";
 import DayCalendarGrid from "./DayCalendarGrid";
 import ChallengeTab from "../challenge";
 import TaskInsights from "./TaskInsights";
+import WeeklyReviewCard from "./WeeklyReviewCard";
 import DashboardHeader from "./DashboardHeader";
 import FocusTab from "./FocusTab";
 import DashboardDialogs from "./DashboardDialogs";
@@ -99,6 +100,8 @@ export default function Dashboard({
   });
 
   // Derived statistics
+  const { isChecked } = data;
+
   const focusStats = useMemo(() => {
     let total = 0;
     let completed = 0;
@@ -106,17 +109,17 @@ export default function Dashboard({
       if (main.subtasks.length > 0) {
         total += main.subtasks.length;
         completed += main.subtasks.filter((sub) =>
-          data.isChecked(sub.id, sub.frequency),
+          isChecked(sub.id, sub.frequency),
         ).length;
       } else {
         total += 1;
-        if (data.isChecked(main.id, main.frequency)) {
+        if (isChecked(main.id, main.frequency)) {
           completed += 1;
         }
       }
     }
     return { totalSubtasks: total, completedSubtasks: completed };
-  }, [filteredHierarchy, data.isChecked]);
+  }, [filteredHierarchy, isChecked]);
 
   const progress =
     goal.target_points > 0
@@ -143,14 +146,14 @@ export default function Dashboard({
     for (const m of hierarchy) {
       if (m.subtasks.length > 0) {
         count += m.subtasks.filter((sub) =>
-          data.isChecked(sub.id, sub.frequency),
+          isChecked(sub.id, sub.frequency),
         ).length;
       } else {
-        if (data.isChecked(m.id, m.frequency)) count += 1;
+        if (isChecked(m.id, m.frequency)) count += 1;
       }
     }
     return count;
-  }, [hierarchy, data.isChecked]);
+  }, [hierarchy, isChecked]);
 
   // Tab definitions
   const tabItems: {
@@ -179,7 +182,7 @@ export default function Dashboard({
 
   return (
     <div
-      className="mx-auto flex h-full min-h-0 w-full max-w-4xl lg:max-w-[1041px] flex-col gap-2 sm:gap-3 overflow-hidden"
+      className="mx-auto flex h-full min-h-0 w-full max-w-4xl lg:max-w-5xl 2xl:max-w-6xl flex-col gap-2 sm:gap-2.5 overflow-hidden"
       dir={isArabic ? "rtl" : "ltr"}
     >
       {/* ===== Header Card ===== */}
@@ -215,7 +218,7 @@ export default function Dashboard({
           }}
           title={t.logProgressButton}
           aria-label={t.logProgressButton}
-          className="log-progress-btn-animated flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary h-9 min-[360px]:h-10 sm:h-11 px-2.5 min-[360px]:px-3 sm:px-3.5 text-xs min-[360px]:text-sm font-semibold text-primary-foreground shadow-xs shadow-primary/25 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.22)] hover:bg-primary/90 active:scale-[0.96] transition-all cursor-pointer select-none touch-manipulation"
+          className="log-progress-btn-animated flex shrink-0 items-center justify-center gap-1.5 sm:gap-2 rounded-xl bg-primary h-9 min-[360px]:h-10 sm:h-11 md:h-12 px-3 min-[360px]:px-3.5 sm:px-4 md:px-5 text-xs min-[360px]:text-sm sm:text-base font-semibold text-primary-foreground shadow-xs shadow-primary/25 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.22)] hover:bg-primary/90 active:scale-[0.98] transition-all cursor-pointer select-none touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background"
         >
           <Flame className="log-progress-flame w-4 h-4 min-[360px]:w-[18px] min-[360px]:h-[18px] sm:w-5 sm:h-5 fill-current shrink-0" />
           <span className="hidden min-[420px]:inline whitespace-nowrap">
@@ -224,33 +227,35 @@ export default function Dashboard({
         </button>
 
         {/* Navigation Tabs */}
-        <div className="relative flex min-w-0 flex-1 gap-0.5 sm:gap-1 overflow-hidden rounded-xl border border-border/70 bg-muted/60 p-0.5 sm:p-1 h-9 min-[360px]:h-10 sm:h-11 shadow-xs select-none">
+        <div
+          role="tablist"
+          aria-label={isArabic ? "أقسام لوحة التحكم" : "Dashboard tabs"}
+          className="relative flex min-w-0 flex-1 gap-0.5 sm:gap-1 overflow-hidden rounded-xl border border-border/70 bg-muted/60 p-0.5 sm:p-1 h-9 min-[360px]:h-10 sm:h-11 md:h-12 shadow-xs select-none"
+        >
           {/* Sliding active background indicator */}
           <div
             className="absolute top-0.5 bottom-0.5 sm:top-1 sm:bottom-1 rounded-lg bg-card border border-border/70 shadow-xs"
             style={{
               width: "calc((100% - 16px) / 3)",
-              left: isArabic
-                ? "auto"
-                : `calc(4px + ${activeIndex} * ((100% - 16px) / 3 + 4px))`,
-              right: isArabic
-                ? `calc(4px + ${activeIndex} * ((100% - 16px) / 3 + 4px))`
-                : "auto",
+              insetInlineStart: `calc(4px + ${activeIndex} * ((100% - 16px) / 3 + 4px))`,
               transition: "all 300ms cubic-bezier(0.25, 1, 0.5, 1)",
             }}
           />
           {tabItems.map((tab) => (
             <button
               key={tab.key}
+              role="tab"
+              aria-selected={activeTab === tab.key}
+              aria-label={tab.label}
               onClick={() => setActiveTab(tab.key)}
               className={cn(
-                "relative z-10 flex-1 min-w-0 flex items-center justify-center gap-0.5 min-[360px]:gap-1 sm:gap-2 py-1 px-0.5 min-[360px]:px-1 sm:px-2 rounded-lg text-[10.5px] min-[360px]:text-[11.5px] min-[400px]:text-xs sm:text-sm font-medium transition-all duration-150 whitespace-nowrap cursor-pointer active:scale-95 touch-manipulation select-none",
+                "relative z-10 flex-1 min-w-0 flex items-center justify-center gap-0.5 min-[360px]:gap-1 sm:gap-2 md:gap-2.5 py-1 px-0.5 min-[360px]:px-1 sm:px-2 md:px-3 rounded-lg text-[10.5px] min-[360px]:text-[11.5px] min-[400px]:text-xs sm:text-sm md:text-base font-medium transition-all duration-150 whitespace-nowrap cursor-pointer active:scale-[0.98] touch-manipulation select-none outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background",
                 activeTab === tab.key
                   ? "text-foreground font-semibold"
-                  : "text-muted-foreground hover:text-foreground",
+                  : "text-muted-foreground hover:text-foreground hover:bg-muted/30",
               )}
             >
-              <span className="[&_svg]:h-3.5 [&_svg]:w-3.5 sm:[&_svg]:h-4 sm:[&_svg]:w-4 opacity-90">{tab.icon}</span>
+              <span className="[&_svg]:h-3.5 [&_svg]:w-3.5 sm:[&_svg]:h-4 sm:[&_svg]:w-4 md:[&_svg]:h-4.5 md:[&_svg]:w-4.5 opacity-90">{tab.icon}</span>
               <span className="truncate">{tab.label}</span>
             </button>
           ))}
@@ -296,7 +301,7 @@ export default function Dashboard({
           "min-h-0 flex-1",
           activeTab === "chart"
             ? cn(
-                "rounded-2xl p-1.5 min-[360px]:p-2 sm:p-3 scrollbar-hide relative z-0 touch-pan-y overflow-y-scroll overscroll-contain pb-20 [-webkit-overflow-scrolling:touch] sm:pb-3",
+                "rounded-2xl p-1.5 min-[360px]:p-2 sm:p-3 scrollbar-hide relative z-0 touch-pan-y overflow-y-scroll overscroll-contain pb-4 [-webkit-overflow-scrolling:touch] sm:pb-3",
                 WELL_SURFACE,
               )
             : activeTab === "challenge"
@@ -365,7 +370,6 @@ export default function Dashboard({
               ops.setNewSubCriteria("");
             }}
             onAddSub={ops.handleAddSub}
-            onStartEditingTask={ops.handleStartEditingTask}
             onCancelEditingTask={() => ops.setEditingTaskId(null)}
             onRenameTask={ops.handleRenameTask}
             onDeleteTask={ops.handleDeleteTask}
@@ -407,7 +411,7 @@ export default function Dashboard({
           )}
         >
           <div className="scrollbar-thin md:min-h-full space-y-2 sm:space-y-2.5">
-            <div className="grid gap-1.5 min-[360px]:gap-2 sm:gap-2.5 md:grid-cols-[minmax(0,1fr)_19.5rem] lg:grid-cols-[minmax(0,1fr)_21.5rem] xl:grid-cols-[minmax(0,1fr)_22.5rem] md:items-stretch">
+            <div className="grid gap-1.5 min-[360px]:gap-2 sm:gap-2.5 md:grid-cols-[minmax(0,1fr)_19.5rem] lg:grid-cols-[minmax(0,1fr)_21.5rem] xl:grid-cols-[minmax(0,1fr)_23.5rem] 2xl:grid-cols-[minmax(0,1fr)_25rem] md:items-stretch">
               <div className="w-full min-w-0 md:flex md:min-h-0">
                 <GrowthChart
                   data={data.chartData}
@@ -428,7 +432,10 @@ export default function Dashboard({
                 />
               </div>
             </div>
-            <TaskInsights goalId={goal.id} tasks={data.tasks} language={language} />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-2.5">
+              <TaskInsights goalId={goal.id} tasks={data.tasks} language={language} />
+              <WeeklyReviewCard goalId={goal.id} language={language} />
+            </div>
           </div>
         </div>
 

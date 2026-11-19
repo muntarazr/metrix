@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
     if (auth.error) {
       return auth.error;
     }
-    const { supabase, user } = auth;
+    const { supabase } = auth;
 
     const { data, error } = await supabase.rpc('end_goal_challenge', {
       p_challenge_id: challengeId,

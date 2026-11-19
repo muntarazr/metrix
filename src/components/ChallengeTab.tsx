@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, Users } from 'lucide-react';
+import { ChevronDown, ChevronUp, Swords } from 'lucide-react';
 import { translations } from '@/lib/translations';
 import type { ChallengeSnapshot, ChallengeHistoryItem, ChallengeTabProps } from './challenge/challenge-types';
 import { EMPTY_SNAPSHOT, compactCopy } from './challenge/challenge-types';
@@ -14,10 +14,7 @@ import { EndChallengeDialog } from './challenge/EndChallengeDialog';
 import { LoadingSkeleton } from './challenge/LoadingSkeleton';
 import { FeedbackBanner } from './challenge/FeedbackBanner';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { PANEL_SURFACE } from '@/lib/surfaces';
-import { cn } from '@/lib/utils';
-
-export default function ChallengeTab({ goalId, currentPoints, targetPoints, language = 'ar' }: ChallengeTabProps) {
+export default function ChallengeTab({ goalId, language = 'ar' }: ChallengeTabProps) {
   const t = translations[language];
   const ui = compactCopy[language];
   const isArabic = language === 'ar';
@@ -224,11 +221,11 @@ export default function ChallengeTab({ goalId, currentPoints, targetPoints, lang
 
       <ScrollArea className="flex-1 min-h-0" dir={isArabic ? 'rtl' : 'ltr'}>
         <div className="space-y-1.5 sm:space-y-2.5 pe-0.5 pb-2 sm:pb-1">
-        <section className={cn(PANEL_SURFACE, "rounded-xl p-2.5 min-[360px]:p-3 sm:p-4")}>
+        <section className="rounded-xl border border-border/50 bg-card p-3 sm:p-4 shadow-sm">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="flex h-7.5 w-7.5 min-[360px]:h-8 min-[360px]:w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-[9px] sm:rounded-[10px] bg-muted/60 border border-border/70 text-muted-foreground">
-                <Users className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary shadow-2xs">
+                <Swords className="h-4 w-4" />
               </div>
               <div className="text-xs min-[360px]:text-sm font-bold tracking-tight text-foreground truncate">
                 {isArabic ? 'التحدي مع الأصدقاء' : 'Challenge with Friends'}
@@ -237,19 +234,23 @@ export default function ChallengeTab({ goalId, currentPoints, targetPoints, lang
             <button
               type="button"
               onClick={() => setIsChallengePanelCollapsed((prev) => !prev)}
-              className="inline-flex h-9 sm:h-8 shrink-0 touch-manipulation select-none items-center gap-1.5 rounded-lg border border-border bg-muted px-2.5 text-[10px] font-semibold text-muted-foreground transition-colors hover:opacity-90 active:scale-[0.98]"
+              className="inline-flex h-8 w-8 shrink-0 touch-manipulation select-none items-center justify-center rounded-xl border border-border/60 bg-muted/60 text-muted-foreground transition-all hover:bg-muted/90 hover:text-foreground active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background cursor-pointer"
               aria-expanded={!isChallengePanelCollapsed}
+              aria-label={
+                isChallengePanelCollapsed
+                  ? (isArabic ? 'إظهار قسم التحدي' : 'Show Challenge')
+                  : (isArabic ? 'طي قسم التحدي' : 'Collapse Challenge')
+              }
+              title={
+                isChallengePanelCollapsed
+                  ? (isArabic ? 'إظهار' : 'Show')
+                  : (isArabic ? 'إخفاء' : 'Hide')
+              }
             >
               {isChallengePanelCollapsed ? (
-                <>
-                  <ChevronDown className="h-3.5 w-3.5" />
-                  {isArabic ? 'إظهار' : 'Show'}
-                </>
+                <ChevronDown className="h-4 w-4" />
               ) : (
-                <>
-                  <ChevronUp className="h-3.5 w-3.5" />
-                  {isArabic ? 'إخفاء' : 'Hide'}
-                </>
+                <ChevronUp className="h-4 w-4" />
               )}
             </button>
           </div>

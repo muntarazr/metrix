@@ -31,12 +31,6 @@ function startOfUtcDay(date: Date) {
   return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
 }
 
-function addUtcDays(date: Date, days: number) {
-  const next = new Date(date);
-  next.setUTCDate(next.getUTCDate() + days);
-  return next;
-}
-
 function maxIso(a: string, b: string) {
   return new Date(a).getTime() >= new Date(b).getTime() ? a : b;
 }
@@ -136,10 +130,10 @@ async function getRecentEvents(
     throw error;
   }
 
-  return (data || []).map((row: { id: string; created_at: string; ai_score: number; breakdown: any }) => {
-    let milestone;
+  return (data || []).map((row: { id: string; created_at: string; ai_score: number; breakdown: unknown }) => {
+    let milestone: unknown;
     if (row.breakdown && typeof row.breakdown === 'object') {
-      milestone = row.breakdown.milestone;
+      milestone = (row.breakdown as Record<string, unknown>).milestone;
     }
     return {
       logId: row.id,
@@ -157,7 +151,7 @@ function noneSnapshot(
     actor: 'me' | 'opponent';
     points: number;
     createdAt: string;
-    milestone?: any;
+    milestone?: unknown;
   }> = []
 ) {
   return {

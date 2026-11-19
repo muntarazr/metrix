@@ -326,16 +326,16 @@ export default function Home() {
         onOpenChange={setIsWelcomeTourOpen}
       />
       <div
-        className={`mx-auto flex min-h-0 w-full max-w-7xl 2xl:max-w-[1600px] flex-col items-center px-2 min-[360px]:px-2.5 min-[400px]:px-3 sm:px-6 lg:px-12 lg:pl-28 rtl:lg:pl-12 rtl:lg:pr-28
+        className={`mx-auto flex min-h-0 w-full max-w-7xl 2xl:max-w-[1600px] flex-col items-center px-2 min-[360px]:px-2.5 min-[400px]:px-3 sm:px-6 lg:px-8 lg:ps-24 xl:ps-28 lg:pe-6
           ${
             currentView === "home"
-              ? "pt-[max(3.75rem,calc(env(safe-area-inset-top)+2.75rem))] sm:pt-[4.5rem] lg:pt-24"
-              : "pt-[max(0.5rem,env(safe-area-inset-top))] sm:pt-6 lg:pt-8"
+              ? "pt-[max(1.25rem,calc(env(safe-area-inset-top)+0.75rem))] sm:pt-4 lg:pt-6"
+              : "pt-[max(0.5rem,env(safe-area-inset-top))] sm:pt-4 lg:pt-6"
           }
           ${
-            currentView === "home" || isDashboardView
+            currentView === "home" || isDashboardView || currentView === "goals" || currentView === "settings"
               ? "h-[calc(100dvh_-_4.5rem_-_env(safe-area-inset-bottom))] min-h-0 lg:min-h-0 shrink-0 overflow-hidden pb-1 sm:h-[calc(100dvh_-_6rem_-_env(safe-area-inset-bottom))] sm:pb-2 lg:h-[100dvh] lg:pb-5"
-              : "min-h-[100dvh] flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-12"
+              : "min-h-[100dvh] flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-8"
           }
           ${loading ? "justify-center" : "justify-start"}`}
       >
@@ -383,7 +383,7 @@ export default function Home() {
             {/* Other Views (Rendered on demand) */}
             {currentView === "create-goal" ? (
               <div
-                className="w-full min-w-0 max-w-2xl mx-auto my-auto flex flex-col justify-center"
+                className="w-full min-w-0 max-w-2xl lg:max-w-3xl xl:max-w-4xl mx-auto my-auto sm:my-auto flex flex-col justify-start sm:justify-center py-2 sm:py-4"
               >
                 <GoalCreatorPage
                   initialGoalText={createGoalText}
@@ -395,7 +395,7 @@ export default function Home() {
               </div>
             ) : currentView === "create-goal-manual" ? (
               <div
-                className="w-full min-w-0 max-w-3xl mx-auto my-auto flex flex-col justify-center"
+                className="w-full min-w-0 max-w-3xl lg:max-w-4xl xl:max-w-5xl mx-auto my-auto sm:my-auto flex flex-col justify-start sm:justify-center py-2 sm:py-4"
               >
                 <ManualGoalCreatorPage
                   initialGoalText={createGoalText}

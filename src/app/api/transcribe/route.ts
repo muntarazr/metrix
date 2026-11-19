@@ -85,7 +85,7 @@ export async function POST(request: NextRequest) {
       fallback: false
     });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Transcription error:', error);
     return NextResponse.json({ 
       error: 'Internal server error',

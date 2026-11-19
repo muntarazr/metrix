@@ -67,10 +67,10 @@ export default function DailyFocusQuestionDialog({
         showCloseButton={false}
         className={cn(
           // Mobile: bottom sheet
-          "fixed bottom-0 left-0 right-0 top-auto w-full max-w-none translate-x-0 translate-y-0",
-          "rounded-t-2xl rounded-b-none",
+          "fixed bottom-0 inset-x-0 top-auto w-full max-w-none translate-x-0 translate-y-0",
+          "rounded-t-2xl rounded-b-none pb-[env(safe-area-inset-bottom)] sm:pb-0",
           // Desktop: centered modal (matching LogModeSelectScreen / AIDailyLogScreen)
-          "sm:bottom-auto sm:left-1/2 sm:right-auto sm:top-1/2",
+          "sm:bottom-auto sm:inset-x-auto sm:left-1/2 sm:top-1/2",
           "sm:w-full sm:max-w-lg",
           "sm:-translate-x-1/2 sm:-translate-y-1/2",
           "sm:rounded-3xl",
@@ -174,7 +174,7 @@ export default function DailyFocusQuestionDialog({
                           }
                         }}
                         className={cn(
-                          "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-95 text-start cursor-pointer",
+                          "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all duration-200 active:scale-95 text-start cursor-pointer touch-manipulation select-none",
                           isSelected
                             ? "border-primary bg-primary text-primary-foreground shadow-xs ring-2 ring-primary/20"
                             : "border-border/70 bg-muted/20 hover:bg-muted/60 text-foreground/90 hover:border-primary/40",
@@ -266,7 +266,7 @@ export default function DailyFocusQuestionDialog({
               className={cn(
                 "group relative flex h-11 sm:h-12 w-full items-center justify-center gap-2 rounded-xl sm:rounded-2xl bg-primary px-5",
                 "text-sm sm:text-base font-bold text-primary-foreground",
-                "transition-all duration-200 cursor-pointer",
+                "transition-all duration-200 cursor-pointer touch-manipulation select-none",
                 "hover:bg-primary/90 active:scale-[0.98] shadow-md shadow-primary/12",
                 "disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none",
               )}

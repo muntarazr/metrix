@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ListTodo } from "lucide-react";
+import { ListTodo } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface TaskProgressRingProps {
@@ -54,7 +54,7 @@ export default function TaskProgressRing({
       className={cn(
         "relative flex shrink-0 items-center justify-center select-none rounded-full transition-all duration-300",
         isOverachiever &&
-          "ring-2 ring-purple-500/50 shadow-[0_0_12px_rgba(168,85,247,0.45)] animate-pulse",
+          "ring-2 ring-purple-500/50 shadow-[0_0_12px_rgba(168,85,247,0.45)]",
         className,
       )}
       style={{ width: size, height: size }}
@@ -133,20 +133,17 @@ export default function TaskProgressRing({
 
       {/* Centered Icon or Content */}
       <div className="relative z-10 flex items-center justify-center">
-        {completed ? (
-          <Check
-            className={cn(
-              "stroke-[2.5]",
-              size >= 34 ? "h-3.5 w-3.5" : "h-2.5 w-2.5",
-              isOverachiever ? "text-purple-500" : "text-emerald-500",
-            )}
-          />
-        ) : icon ? (
+        {icon ? (
           icon
         ) : (
           <ListTodo
             className={cn(
-              "text-muted-foreground/70 stroke-[2]",
+              "stroke-[2]",
+              completed
+                ? isOverachiever
+                  ? "text-purple-500"
+                  : "text-emerald-500"
+                : "text-muted-foreground/70",
               size >= 34 ? "h-3.5 w-3.5" : "h-2.5 w-2.5",
             )}
           />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect, useTransition } from "react";
+import { useRef, useState, useEffect } from "react";
 import {
   Plus,
   Zap,
@@ -160,12 +160,13 @@ export default function HomeInputSection({
             aria-selected={boxMode === "new"}
             onClick={() => onBoxModeChange("new")}
             className={cn(
-              "flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl transition-all duration-200 cursor-pointer",
+              "flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl transition-all duration-200 cursor-pointer touch-manipulation select-none",
               boxMode === "new"
                 ? "bg-primary/12 text-primary ring-1 ring-primary/25 shadow-[0_4px_12px_-6px_color-mix(in_oklch,var(--primary)_60%,transparent)]"
                 : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
             )}
             title={t.modeNewGoal}
+            aria-label={t.modeNewGoal}
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -176,12 +177,13 @@ export default function HomeInputSection({
             onClick={() => onBoxModeChange("log")}
             disabled={goals.length === 0}
             className={cn(
-              "flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl transition-all duration-200 cursor-pointer",
+              "flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-xl transition-all duration-200 cursor-pointer touch-manipulation select-none",
               boxMode === "log"
                 ? "bg-primary/12 text-primary ring-1 ring-primary/25 shadow-[0_4px_12px_-6px_color-mix(in_oklch,var(--primary)_45%,transparent)]"
                 : "text-muted-foreground hover:bg-muted/60 hover:text-foreground disabled:opacity-40 disabled:cursor-not-allowed"
             )}
             title={t.modeDailyLog}
+            aria-label={t.modeDailyLog}
           >
             <Zap className="h-4 w-4" />
           </button>
@@ -207,6 +209,16 @@ export default function HomeInputSection({
                   resizeGoalTextarea(e.currentTarget);
                 }}
                 onInput={(e) => resizeGoalTextarea(e.currentTarget)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    if (selectedCreationMode === "manual") {
+                      handleManualCreate();
+                    } else {
+                      handleAICreate();
+                    }
+                  }
+                }}
                 placeholder={goalInputPlaceholder}
                 className={cn(
                   "flex-1 min-h-[38px] sm:min-h-[42px] max-h-[140px] resize-none overflow-y-hidden border-0 bg-transparent px-2 sm:px-2.5 py-1 sm:py-1.5 shadow-none scrollbar-thin",
@@ -214,30 +226,13 @@ export default function HomeInputSection({
                   "placeholder:text-muted-foreground/50",
                   "focus-visible:border-0 focus-visible:ring-0 focus-visible:ring-offset-0",
                   "dark:bg-transparent",
-                  isArabic ? "text-right" : "text-left",
+                  "text-start",
                   isRecording && "placeholder:text-primary/80 caret-primary"
                 )}
                 dir={isArabic ? "rtl" : "auto"}
               />
             </div>
-            <div
-              className={cn(
-                "relative z-10 flex flex-row-reverse items-center justify-between gap-2 px-2 pb-2 pt-0 sm:items-center sm:px-3 sm:pb-2.5",
-                isArabic ? "sm:flex-row-reverse" : "sm:flex-row"
-              )}
-            >
-              <VoiceRecorder
-                size="responsive"
-                language={language}
-                onStreamChange={voiceGlow.setStream}
-                onRecordingChange={voiceGlow.setIsRecording}
-                onProcessingChange={voiceGlow.setIsProcessing}
-                onTranscript={(transcript) => {
-                  onGoalInputChange((prev) =>
-                    prev ? `${prev} ${transcript}` : transcript
-                  );
-                }}
-              />
+            <div className="relative z-10 flex items-center justify-between gap-2 px-2 pb-2 pt-0 sm:items-center sm:px-3 sm:pb-2.5">
               <div
                 className={cn(
                   "grid min-w-0 flex-1 grid-cols-2 gap-1.5 sm:w-auto sm:flex-none sm:gap-2 sm:min-w-[280px]"
@@ -250,10 +245,10 @@ export default function HomeInputSection({
                   onClick={handleManualCreate}
                   aria-pressed={selectedCreationMode === "manual"}
                   className={cn(
-                    "w-full h-9 min-w-0 gap-1 sm:gap-2 rounded-full border px-1.5 sm:px-4 text-[11px] min-[380px]:text-xs font-semibold shadow-none transition-all duration-200 sm:h-10 sm:text-sm cursor-pointer",
+                    "w-full h-9 min-w-0 gap-1 sm:gap-2 rounded-xl border px-2 sm:px-4 text-[11px] min-[380px]:text-xs font-semibold shadow-xs transition-all duration-150 sm:h-10 sm:text-sm cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background active:scale-[0.98] touch-manipulation select-none",
                     selectedCreationMode === "manual"
                       ? "border-foreground/25 bg-foreground/12 text-foreground ring-1 ring-foreground/15"
-                      : "border-border bg-background text-muted-foreground/90 hover:bg-muted/60 hover:text-foreground"
+                      : "border-border/80 bg-background text-muted-foreground/90 hover:bg-muted/60 hover:text-foreground"
                   )}
                 >
                   <PenLine className="size-3.5 sm:size-4 shrink-0" />
@@ -265,16 +260,29 @@ export default function HomeInputSection({
                   onClick={handleAICreate}
                   aria-pressed={selectedCreationMode === "ai"}
                   className={cn(
-                    "w-full h-9 min-w-0 gap-1 sm:gap-2 rounded-full border px-1.5 sm:px-4 text-[11px] min-[380px]:text-xs font-semibold shadow-none transition-all duration-300 sm:h-10 sm:text-sm cursor-pointer",
+                    "w-full h-9 min-w-0 gap-1 sm:gap-2 rounded-xl border px-2 sm:px-4 text-[11px] min-[380px]:text-xs font-semibold shadow-xs transition-all duration-150 sm:h-10 sm:text-sm cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background active:scale-[0.98] touch-manipulation select-none",
                     selectedCreationMode === "ai"
                       ? "border-primary/25 bg-primary/12 text-primary ring-1 ring-primary/15 hover:bg-primary/15"
-                      : "border-border bg-background text-muted-foreground/90 hover:bg-muted/60 hover:text-foreground"
+                      : "border-border/80 bg-background text-muted-foreground/90 hover:bg-muted/60 hover:text-foreground"
                   )}
                 >
                   <Sparkles className="size-3.5 sm:size-4 shrink-0" />
                   <span className="truncate">{isArabic ? "ذكاء اصطناعي" : "AI Plan"}</span>
                 </Button>
               </div>
+
+              <VoiceRecorder
+                size="responsive"
+                language={language}
+                onStreamChange={voiceGlow.setStream}
+                onRecordingChange={voiceGlow.setIsRecording}
+                onProcessingChange={voiceGlow.setIsProcessing}
+                onTranscript={(transcript) => {
+                  onGoalInputChange((prev) =>
+                    prev ? `${prev} ${transcript}` : transcript
+                  );
+                }}
+              />
             </div>
           </div>
         ) : (
@@ -333,7 +341,7 @@ export default function HomeInputSection({
                       >
                         <span
                           className={cn(
-                            "flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] border transition-all duration-150",
+                            "flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border transition-all duration-150",
                             isSelected
                               ? "border-primary bg-primary text-primary-foreground"
                               : "border-primary/25 bg-primary/12 text-primary"

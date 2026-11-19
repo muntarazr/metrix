@@ -91,7 +91,7 @@ export default function GoalGeneratingStep({
             <div className={cn(PANEL_SURFACE, "rounded-2xl border border-border/80 p-3.5 sm:p-5 space-y-2.5 sm:space-y-3 shadow-xs")}>
                 <div className="flex items-center gap-2 mb-2">
                     <Sparkles className="w-4 h-4 text-primary shrink-0" />
-                    <p className="text-xs font-bold text-foreground uppercase tracking-wide">
+                    <p className="text-xs font-bold text-foreground ltr:uppercase ltr:tracking-wide rtl:tracking-normal rtl:normal-case">
                         {isArabic ? 'مسار الإنتاج المتسلسل للخطة' : 'Sequential Plan Generation Progress'}
                     </p>
                 </div>

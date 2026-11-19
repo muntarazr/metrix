@@ -131,7 +131,7 @@ export default function RootLayout({
                   const savedTheme = localStorage.getItem('theme');
                   const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches;
                   
-                  if (savedTheme === 'dark') {
+                  if (savedTheme === 'dark' || (!savedTheme && systemTheme)) {
                     document.documentElement.classList.add('dark');
                   } else {
                     document.documentElement.classList.remove('dark');

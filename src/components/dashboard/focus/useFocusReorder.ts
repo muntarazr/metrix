@@ -1,8 +1,17 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MainTask, SubTask } from "@/lib/task-hierarchy";
 import { createClient } from "@/utils/supabase/client";
+
+const getErrorMessage = (err: unknown): string => {
+  if (err instanceof Error) return err.message;
+  if (typeof err === "object" && err !== null && "message" in err) {
+    return String((err as { message: unknown }).message);
+  }
+  return String(err);
+};
 
 interface UseFocusReorderProps {
   goalId?: string;
@@ -11,7 +20,7 @@ interface UseFocusReorderProps {
   isChecked: (taskId: string, frequency: string) => boolean;
   onRefreshTasks?: () => Promise<void>;
   onGoalUpdated?: () => void;
-  supabase?: any;
+  supabase?: SupabaseClient;
 }
 
 // Sinks completed items to the bottom of the list while maintaining order
@@ -62,17 +71,27 @@ export function useFocusReorder({
     return false;
   });
 
-  useEffect(() => {
+  // Track previous props to adjust state during render (avoids cascading render warnings)
+  const [prevGoalId, setPrevGoalId] = useState(goalId);
+  const [prevInitialOrder, setPrevInitialOrder] = useState(initialManualOrder);
+
+  if (goalId !== prevGoalId || initialManualOrder !== prevInitialOrder) {
+    setPrevGoalId(goalId);
+    setPrevInitialOrder(initialManualOrder);
     if (initialManualOrder !== undefined) {
       setManualOrder(Boolean(initialManualOrder));
-      if (typeof window !== "undefined" && goalId) {
-        try {
-          localStorage.setItem(
-            `metrix_manual_order_${goalId}`,
-            String(Boolean(initialManualOrder)),
-          );
-        } catch {}
-      }
+    }
+  }
+
+  // Persist manual order state to localStorage without calling setState in an effect
+  useEffect(() => {
+    if (initialManualOrder !== undefined && typeof window !== "undefined" && goalId) {
+      try {
+        localStorage.setItem(
+          `metrix_manual_order_${goalId}`,
+          String(Boolean(initialManualOrder)),
+        );
+      } catch {}
     }
   }, [initialManualOrder, goalId]);
 
@@ -83,20 +102,29 @@ export function useFocusReorder({
     manualOrder ? filteredHierarchy : sinkCompleted(filteredHierarchy, isMainDone),
   );
   const tasksListRef = useRef(tasksList);
-  tasksListRef.current = tasksList;
+  useEffect(() => {
+    tasksListRef.current = tasksList;
+  }, [tasksList]);
+
+  // Track props to adjust tasksList during render without triggering cascading renders in useEffect
+  const [prevFilteredHierarchy, setPrevFilteredHierarchy] = useState(filteredHierarchy);
+  const [prevIsMainDone, setPrevIsMainDone] = useState(() => isMainDone);
+  const [prevManualOrder, setPrevManualOrder] = useState(manualOrder);
+
+  if (
+    filteredHierarchy !== prevFilteredHierarchy ||
+    isMainDone !== prevIsMainDone ||
+    manualOrder !== prevManualOrder
+  ) {
+    setPrevFilteredHierarchy(filteredHierarchy);
+    setPrevIsMainDone(() => isMainDone);
+    setPrevManualOrder(manualOrder);
+    setTasksList(manualOrder ? filteredHierarchy : sinkCompleted(filteredHierarchy, isMainDone));
+  }
 
   // Track recently moved task for smooth highlight animation
   const [animatingId, setAnimatingId] = useState<string | null>(null);
   const animTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  // Sync with incoming hierarchy changes
-  useEffect(() => {
-    if (manualOrder) {
-      setTasksList(filteredHierarchy);
-    } else {
-      setTasksList(sinkCompleted(filteredHierarchy, isMainDone));
-    }
-  }, [filteredHierarchy, isMainDone, manualOrder]);
 
   // Helper to mark manual order active and persist it
   const markManualOrderActive = useCallback(async () => {
@@ -114,10 +142,10 @@ export function useFocusReorder({
           .update({ manual_task_order: true })
           .eq("id", goalId);
         onGoalUpdated?.();
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error(
           "Failed to update goal manual_task_order:",
-          err?.message || err,
+          getErrorMessage(err),
         );
       }
     }
@@ -175,15 +203,15 @@ export function useFocusReorder({
         if (onRefreshTasks) {
           try {
             await onRefreshTasks();
-          } catch (refreshErr: any) {
+          } catch (refreshErr: unknown) {
             console.error(
               "onRefreshTasks error:",
-              refreshErr?.message || refreshErr,
+              getErrorMessage(refreshErr),
             );
           }
         }
-      } catch (err: any) {
-        console.error("Failed to reorder main tasks:", err?.message || err);
+      } catch (err: unknown) {
+        console.error("Failed to reorder main tasks:", getErrorMessage(err));
       }
     },
     [injectedSupabase, markManualOrderActive, onRefreshTasks],
@@ -239,15 +267,15 @@ export function useFocusReorder({
         if (onRefreshTasks) {
           try {
             await onRefreshTasks();
-          } catch (refreshErr: any) {
+          } catch (refreshErr: unknown) {
             console.error(
               "onRefreshTasks error:",
-              refreshErr?.message || refreshErr,
+              getErrorMessage(refreshErr),
             );
           }
         }
-      } catch (err: any) {
-        console.error("Failed to reorder subtasks:", err?.message || err);
+      } catch (err: unknown) {
+        console.error("Failed to reorder subtasks:", getErrorMessage(err));
       }
     },
     [injectedSupabase, markManualOrderActive, onRefreshTasks],
@@ -341,15 +369,15 @@ export function useFocusReorder({
         if (onRefreshTasks) {
           try {
             await onRefreshTasks();
-          } catch (refreshErr: any) {
+          } catch (refreshErr: unknown) {
             console.error(
               "onRefreshTasks error:",
-              refreshErr?.message || refreshErr,
+              getErrorMessage(refreshErr),
             );
           }
         }
-      } catch (err: any) {
-        console.error("Failed to reorder subtasks:", err?.message || err);
+      } catch (err: unknown) {
+        console.error("Failed to reorder subtasks:", getErrorMessage(err));
       }
     },
     [injectedSupabase, markManualOrderActive, onRefreshTasks, triggerAnimation],
@@ -391,8 +419,8 @@ export function useFocusReorder({
       if (onRefreshTasks) {
         await onRefreshTasks();
       }
-    } catch (err: any) {
-      console.error("Failed to reset to auto order:", err?.message || err);
+    } catch (err: unknown) {
+      console.error("Failed to reset to auto order:", getErrorMessage(err));
     }
   }, [
     filteredHierarchy,

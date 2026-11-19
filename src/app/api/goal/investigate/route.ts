@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
 
         const result = await PlanArchitectService.investigateGoal(goal, context, structured_input);
         return NextResponse.json(result);
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("API investigate error:", error);
         if (error instanceof GeminiQuotaError) {
             return NextResponse.json({

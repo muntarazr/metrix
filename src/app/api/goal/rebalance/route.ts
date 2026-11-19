@@ -64,7 +64,7 @@ export async function POST(req: NextRequest) {
         });
 
         return NextResponse.json(result);
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("API rebalance error:", error);
         return handleAiRouteError(error, 'Failed to rebalance plan');
     }

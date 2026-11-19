@@ -2,6 +2,7 @@ export const en = {
     // Settings Page
     settings: 'Settings',
     orbitSettings: 'Settings',
+    orbitHome: 'Home',
     settingsSubtitle: 'Customize your experience, preferences, and notifications',
     generalSettings: 'General',
     profileSettings: 'Profile',
@@ -514,6 +515,16 @@ export const en = {
     // Goals Statistics
     goalsStatistics: 'Statistics',
     goalsStatsUnderDevelopment: 'Statistics are under development',
+    totalGoals: 'Total Goals',
+    activeGoals: 'Active Goals',
+    targetPointsTotal: 'Target Points',
+    todayExecution: "Today's Execution",
+    todayTasksRatio: "Today's Tasks Completed",
+    avgGoalProgress: 'Average Progress',
+    goalPerformanceMatrix: 'Goal Performance Breakdown',
+    goalPerformanceSubtitle: 'A complete overview of your points and tasks across goals',
+    noActiveTasksToday: 'No tasks scheduled for today',
+    openGoalDashboard: 'Open Goal Dashboard',
 };
 
 export type Translations = typeof en;

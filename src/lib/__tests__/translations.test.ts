@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { translations, getTranslation, en, ar } from "@/lib/translations";
-import type { TranslationKey, Language } from "@/lib/translations";
+import type { TranslationKey } from "@/lib/translations";
 
 test("translations dictionary contains both en and ar locales", () => {
   assert.ok(translations.en, "en locale should exist");
@@ -12,8 +12,8 @@ test("en and ar dictionaries have perfect bidirectional key symmetry", () => {
   const enKeys = Object.keys(en).sort();
   const arKeys = Object.keys(ar).sort();
 
-  assert.strictEqual(enKeys.length, 481, "en should contain exactly 481 keys");
-  assert.strictEqual(arKeys.length, 481, "ar should contain exactly 481 keys");
+  assert.strictEqual(enKeys.length, 492, "en should contain exactly 492 keys");
+  assert.strictEqual(arKeys.length, 492, "ar should contain exactly 492 keys");
 
   const missingInAr = enKeys.filter((k) => !(k in ar));
   const missingInEn = arKeys.filter((k) => !(k in en));

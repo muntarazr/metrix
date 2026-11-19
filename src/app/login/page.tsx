@@ -12,7 +12,6 @@ import type { Language } from '@/lib/translations';
 import {
   applyDocumentLanguage,
   readStoredLanguage,
-  storeLanguage,
 } from '@/lib/language';
 
 const MANIFESTO_STORAGE_KEY = 'metrix-login-manifesto-seen';
@@ -99,7 +98,7 @@ export default function LoginPage() {
 
   return (
     <div
-      className="min-h-dvh flex items-center justify-center bg-canvas px-3 sm:px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:py-4"
+      className="min-h-dvh flex flex-col justify-start sm:justify-center items-center bg-canvas px-3 sm:px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] py-4 sm:py-8 overflow-y-auto overscroll-contain"
       dir={isArabic ? 'rtl' : 'ltr'}
     >
       <MatrixManifestoDialog
@@ -108,7 +107,7 @@ export default function LoginPage() {
         language={language}
       />
 
-      <div className="w-full max-w-md my-auto">
+      <div className="w-full max-w-md my-auto shrink-0">
         <div className="bg-card border border-border rounded-2xl shadow-xl sm:shadow-2xl p-4 min-[380px]:p-5 sm:p-8 space-y-5 sm:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
           {/* Header with balanced visual alignment */}
           <div className="flex items-center justify-center gap-3">

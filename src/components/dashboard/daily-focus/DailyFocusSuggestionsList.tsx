@@ -8,7 +8,6 @@ import {
   Flame,
   ListTodo,
   Loader2,
-  Lock,
   Plus,
   RotateCcw,
   Sparkles,
@@ -55,7 +54,6 @@ export function DailyFocusSuggestionsList({
   onUndoRejectSuggestion,
   onNavigateToSection,
   isSuggestionsLocked = false,
-  daysUntilSuggestionsUnlock = 0,
   daysPassedSinceGoalCreation = 0,
 }: DailyFocusSuggestionsListProps) {
   const t = translations[language];
@@ -78,35 +76,51 @@ export function DailyFocusSuggestionsList({
   if (isSuggestionsLocked) {
     const requiredDays = 5;
     const daysPassed = daysPassedSinceGoalCreation ?? 0;
-    const daysRemaining = daysUntilSuggestionsUnlock ?? Math.max(0, requiredDays - daysPassed);
     const currentDay = Math.min(daysPassed + 1, requiredDays);
+    const progressPercent = Math.min(100, Math.round((daysPassed / requiredDays) * 100));
+    const remainingDays = Math.max(0, requiredDays - daysPassed);
 
     return (
       <div
-        className="flex min-h-0 flex-1 flex-col items-center justify-center p-1.5 sm:p-4 my-auto"
+        className="flex min-h-0 flex-1 flex-col items-center justify-center p-2 sm:p-6 md:p-8 my-auto"
         dir={isArabic ? "rtl" : "ltr"}
       >
-        <div className="flex w-full max-w-sm flex-col items-center rounded-2xl border border-border/70 bg-card/90 backdrop-blur-xs p-3.5 sm:p-5 text-center shadow-xs gap-3">
-          {/* Header Row: Compact Icon + Title Badge */}
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary shadow-2xs">
-              <AiChipIcon className="size-4.5" />
+        <div className="relative flex w-full max-w-sm sm:max-w-lg md:max-w-xl lg:max-w-2xl flex-col items-center rounded-2xl sm:rounded-3xl border border-border/80 bg-card/95 backdrop-blur-md p-4 sm:p-7 md:p-8 text-center shadow-sm dark:shadow-2xl dark:shadow-primary/5 gap-4 sm:gap-6 overflow-hidden">
+          {/* Subtle ambient background glow */}
+          <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-72 sm:w-96 h-48 bg-primary/10 blur-3xl rounded-full" />
+
+          {/* Header Section: Upgraded AI Chip Icon + Title & Description (Clean 2-item header) */}
+          <div className="relative z-10 flex flex-col items-center gap-2 sm:gap-2.5 text-center">
+            <div className="relative flex h-11 w-11 sm:h-13 sm:w-13 shrink-0 items-center justify-center rounded-2xl border border-primary/25 bg-primary/10 text-primary shadow-xs ring-4 ring-primary/5 transition-transform duration-300 hover:scale-105">
+              <AiChipIcon className="size-5 sm:size-6" />
+              <span className="absolute -top-1 -end-1 flex h-2.5 w-2.5">
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary" />
+              </span>
             </div>
-            <div className="text-start min-w-0">
-              <h3 className="text-xs sm:text-sm font-bold text-foreground tracking-tight leading-tight">
-                {t.suggestionsLockedDaysTitle || (isArabic ? "معايرة التوصيات" : "Calibrating")}
+
+            <div className="max-w-sm sm:max-w-md md:max-w-lg">
+              <h3 className="text-base sm:text-xl md:text-2xl font-bold text-foreground tracking-tight leading-snug">
+                {t.suggestionsLockedDaysTitle || (isArabic ? "معايرة التوصيات الذكية" : "Calibrating Recommendations")}
               </h3>
-              <p className="text-[11px] text-muted-foreground/85 mt-0.5 leading-snug">
-                {isArabic
-                  ? "تتفعل تلقائياً بعد 5 أيام من تسجيل الأداء."
-                  : "Unlocks after 5 days of logged check-ins."}
+              <p className="text-xs sm:text-sm text-muted-foreground/90 mt-1 sm:mt-1.5 leading-relaxed">
+                {t.suggestionsLockedDaysDesc ||
+                  (isArabic
+                    ? "يحتاج النظام إلى 5 أيام من تسجيل الأداء لتقديم توصيات دقيقة تناسب وتيرتك."
+                    : "5 days of logged check-ins are required to calibrate tailored recommendations for your pace.")}
               </p>
             </div>
           </div>
 
-          {/* Stepper Progress Bar */}
-          <div className="w-full space-y-1.5 bg-muted/30 rounded-xl p-2.5 border border-border/60">
-            <div className="flex items-center gap-1.5 w-full">
+          {/* Stepper Progress Card - Consolidated into a single clean row without pulse */}
+          <div className="relative z-10 w-full flex items-center justify-between gap-2.5 sm:gap-3.5 rounded-xl sm:rounded-2xl border border-border/70 bg-muted/40 dark:bg-muted/20 px-3.5 py-3 sm:px-5 sm:py-3.5">
+            <span className="font-bold text-xs sm:text-sm text-foreground tabular-nums shrink-0">
+              {isArabic
+                ? `اليوم ${currentDay} من ${requiredDays}`
+                : `Day ${currentDay} of ${requiredDays}`}
+            </span>
+
+            {/* Segmented Progress Bars (1 row, static, no pulse animation) */}
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
               {Array.from({ length: requiredDays }).map((_, idx) => {
                 const isCompleted = idx < daysPassed;
                 const isCurrent = idx === daysPassed;
@@ -114,39 +128,35 @@ export function DailyFocusSuggestionsList({
                   <div
                     key={idx}
                     className={cn(
-                      "h-1.5 flex-1 rounded-full transition-all duration-300",
+                      "h-2 sm:h-2.5 flex-1 rounded-full transition-all duration-300",
                       isCompleted
-                        ? "bg-primary"
+                        ? "bg-primary shadow-xs"
                         : isCurrent
-                          ? "bg-primary/50 ring-1.5 ring-primary/30 animate-pulse"
-                          : "bg-muted-foreground/15",
+                          ? "bg-primary/80 ring-1 ring-primary/40"
+                          : "bg-muted-foreground/15 dark:bg-muted-foreground/25",
                     )}
                   />
                 );
               })}
             </div>
-            <div className="flex items-center justify-between text-[10.5px] font-medium text-muted-foreground px-0.5">
-              <span className="tabular-nums font-semibold">
-                {isArabic
-                  ? `اليوم ${currentDay} من ${requiredDays}`
-                  : `Day ${currentDay} of ${requiredDays}`}
-              </span>
-              <span className="text-primary font-bold tabular-nums">
-                {Math.round((daysPassed / requiredDays) * 100)}%
-              </span>
-            </div>
+
+            <span className="inline-flex items-center font-bold text-primary tabular-nums bg-primary/10 border border-primary/20 px-2 sm:px-2.5 py-0.5 rounded-full text-xs sm:text-sm shrink-0">
+              {progressPercent}%
+            </span>
           </div>
 
-          {/* Compact Return Action */}
+          {/* Action Button */}
           {onNavigateToSection && (
-            <button
-              type="button"
-              onClick={() => onNavigateToSection("tasks")}
-              className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-xl bg-primary text-primary-foreground px-3 text-xs font-semibold transition-all duration-150 hover:bg-primary/90 active:scale-98 shadow-xs cursor-pointer"
-            >
-              <ListTodo className="size-3.5 shrink-0" />
-              <span>{isArabic ? "الانتقال لمهام اليوم" : "Go to Today's Tasks"}</span>
-            </button>
+            <div className="relative z-10 w-full flex justify-center">
+              <button
+                type="button"
+                onClick={() => onNavigateToSection("tasks")}
+                className="inline-flex h-9 sm:h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-xl sm:rounded-2xl bg-primary text-primary-foreground px-4 sm:px-6 text-xs sm:text-sm font-bold transition-all duration-150 hover:bg-primary/90 hover:shadow-md active:scale-98 shadow-xs cursor-pointer"
+              >
+                <ListTodo className="size-4 shrink-0" />
+                <span>{isArabic ? "الانتقال لمهام اليوم" : "Go to Today's Tasks"}</span>
+              </button>
+            </div>
           )}
         </div>
       </div>
@@ -195,27 +205,27 @@ export function DailyFocusSuggestionsList({
       <div
         key={suggestion.id}
         className={cn(
-          "group rounded-2xl border transition-all duration-200 shadow-xs overflow-hidden",
+          "group rounded-xl border transition-all duration-200 shadow-sm overflow-hidden",
           isApplied
             ? "border-emerald-500/30 bg-emerald-500/5 dark:bg-emerald-950/10"
             : isRejectedList
-              ? "border-border/60 bg-muted/20 opacity-75"
-              : "border-border/80 bg-card hover:border-primary/40 hover:shadow-sm",
+              ? "border-border/50 bg-muted/20 opacity-75"
+              : "border-border/50 bg-card hover:border-primary/40 hover:shadow-md",
         )}
       >
         {/* Card Header & Main Info */}
-        <div className="p-3.5 sm:p-4">
+        <div className="p-3 sm:p-3.5">
           <div className="flex flex-wrap sm:flex-nowrap items-start gap-2.5 sm:gap-3">
             {/* Category Icon */}
             <div
               className={cn(
-                "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border text-base shadow-xs",
+                "flex h-8 w-8 sm:h-8.5 sm:w-8.5 shrink-0 items-center justify-center rounded-xl border text-base shadow-2xs",
                 isModification
                   ? "bg-sky-500/10 text-sky-600 border-sky-500/25 dark:text-sky-400"
                   : "bg-primary/10 text-primary border-primary/25",
               )}
             >
-              {isModification ? <Wrench className="size-4.5" /> : <Target className="size-4.5" />}
+              {isModification ? <Wrench className="size-4 sm:size-4.5" /> : <Target className="size-4 sm:size-4.5" />}
             </div>
 
             {/* Core Details */}
@@ -401,7 +411,7 @@ export function DailyFocusSuggestionsList({
               {/* Detailed Reason Analysis */}
               {suggestion.reason && (
                 <div className="space-y-1">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  <p className="text-[10px] font-bold ltr:uppercase ltr:tracking-wider rtl:tracking-normal rtl:normal-case text-muted-foreground">
                     {isArabic ? "تحليل السبب والتشخيص:" : "Reason & Coaching:"}
                   </p>
                   <p className="text-xs leading-relaxed text-foreground/90 font-medium bg-card/60 border border-border/50 rounded-xl p-2.5">
@@ -413,7 +423,7 @@ export function DailyFocusSuggestionsList({
               {/* Completion criteria comparison if changed */}
               {proposedCriteria && (
                 <div className="space-y-1.5">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-primary">
+                  <p className="text-[10px] font-bold ltr:uppercase ltr:tracking-wider rtl:tracking-normal rtl:normal-case text-primary">
                     {isModification
                       ? isArabic
                         ? "معيار الإنجاز المقترح:"
@@ -464,12 +474,12 @@ export function DailyFocusSuggestionsList({
   return (
     <div className="flex min-h-0 flex-1 flex-col" dir={isArabic ? "rtl" : "ltr"}>
       {activeSuggestions.length === 0 && rejectedSuggestions.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-border/70 bg-card/40 p-6 sm:p-8 text-center my-auto">
-          <span className="text-3xl opacity-70">🎯</span>
-          <p className="text-sm font-bold text-foreground">
+        <div className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed border-border/70 bg-card/40 p-6 sm:p-10 text-center my-2 sm:my-auto max-w-sm sm:max-w-md md:max-w-lg mx-auto w-full">
+          <span className="text-3xl sm:text-4xl opacity-75">🎯</span>
+          <p className="text-sm sm:text-base font-bold text-foreground">
             {suggestionsUnlocked ? t.suggestionEmpty : t.suggestionsLocked}
           </p>
-          <p className="text-xs leading-relaxed text-muted-foreground max-w-sm">
+          <p className="text-xs sm:text-sm leading-relaxed text-muted-foreground max-w-sm sm:max-w-md">
             {suggestionsUnlocked
               ? t.suggestionEmptyDescription
               : t.suggestionsLockedDescription}
@@ -478,7 +488,7 @@ export function DailyFocusSuggestionsList({
             <button
               type="button"
               onClick={() => onNavigateToSection("questions")}
-              className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground shadow-xs transition-all duration-150 hover:bg-primary/90 active:scale-95 cursor-pointer"
+              className="mt-2 inline-flex items-center gap-1.5 rounded-xl sm:rounded-2xl bg-primary px-4 sm:px-5 py-2 sm:py-2.5 text-xs sm:text-sm font-bold text-primary-foreground shadow-xs transition-all duration-150 hover:bg-primary/90 active:scale-95 cursor-pointer"
             >
               <span>
                 {isArabic

@@ -1,6 +1,6 @@
 'use client';
 
-import { Camera, Loader2, Bot, Flame, Sparkles, Brain, CheckCircle2, Download, Zap, BookOpen, Target } from 'lucide-react';
+import { Camera, Loader2, Bot, Flame, Sparkles, Brain, CheckCircle2, Download, Zap, Target } from 'lucide-react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { translations, type Language } from '@/lib/translations';
 import { cn, formatNumberEn } from '@/lib/utils';
@@ -39,7 +39,6 @@ export default function SettingsProfileTab({
     onOpenAvatarModal,
     maxStreak,
     totalPointsEarned,
-    totalLogs,
     completedGoals,
     goals,
     coachPersona,
@@ -55,7 +54,7 @@ export default function SettingsProfileTab({
     return (
         <div className="w-full space-y-3.5 animate-in fade-in slide-in-from-bottom-2 duration-200">
             {/* Minimal Identity Bar */}
-            <div className="min-h-[72px] h-auto rounded-xl border border-border/70 bg-card px-3.5 sm:px-4 py-3 sm:py-0 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 shadow-xs">
+            <div className="min-h-[72px] h-auto rounded-xl border border-border/50 bg-card px-3.5 sm:px-4 py-3 sm:py-0 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 shadow-sm">
                 <div className="flex items-center gap-3 sm:gap-3.5 min-w-0 flex-1">
                     {/* Avatar with subtle hover camera indicator */}
                     <div className="relative group shrink-0">
@@ -66,6 +65,7 @@ export default function SettingsProfileTab({
                             title={t.editAvatar}
                         >
                             {avatarUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element -- User uploaded dynamic avatar URL
                                 <img src={avatarUrl} alt="" className="w-full h-full object-cover" />
                             ) : (
                                 <span className="text-xl font-black text-foreground">
@@ -97,10 +97,7 @@ export default function SettingsProfileTab({
                 </div>
 
                 {user?.created_at && (
-                    <div className={cn(
-                        "shrink-0 w-full min-[420px]:w-auto flex flex-row min-[420px]:flex-col justify-between min-[420px]:justify-start px-3 py-1.5 rounded-xl bg-muted/40 border border-border/60 text-[11px] sm:text-xs font-semibold text-muted-foreground leading-snug",
-                        isArabic ? "text-right items-center min-[420px]:items-start" : "text-left items-center min-[420px]:items-start"
-                    )}>
+                    <div className="shrink-0 w-full min-[420px]:w-auto flex flex-row min-[420px]:flex-col justify-between min-[420px]:justify-start px-3 py-1.5 rounded-xl bg-muted/40 border border-border/60 text-[11px] sm:text-xs font-semibold text-muted-foreground leading-snug text-start items-center min-[420px]:items-start">
                         <span>{t.memberSince}</span>
                         <span>{new Date(user.created_at).toLocaleDateString(isArabic ? 'ar-EG' : 'en-US', { year: 'numeric', month: 'long' })}</span>
                     </div>
@@ -134,7 +131,7 @@ export default function SettingsProfileTab({
                     return (
                         <div
                             key={idx}
-                            className="rounded-xl border border-border/70 bg-card/90 px-2 py-2 sm:px-3 sm:py-2.5 flex items-center gap-2 sm:gap-3 shadow-xs min-w-0"
+                            className="rounded-xl border border-border/50 bg-card px-2.5 py-2.5 sm:px-3 sm:py-3 flex items-center gap-2 sm:gap-3 shadow-sm min-w-0"
                         >
                             <div className={cn("flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl border shadow-2xs", stat.iconColor)}>
                                 <IconComp className="w-5.5 h-5.5 sm:w-6 sm:h-6" />
@@ -160,7 +157,7 @@ export default function SettingsProfileTab({
             </div>
 
             {/* AI Coach Persona Selector */}
-            <div className="rounded-xl border border-border/70 bg-card p-2.5 sm:p-3 space-y-2 shadow-xs">
+            <div className="rounded-xl border border-border/50 bg-card p-2.5 sm:p-3.5 space-y-2 shadow-sm">
                 <div className="flex items-center gap-2 min-w-0">
                     <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-primary/10 border border-primary/20 text-primary">
                         <Bot className="w-3.5 h-3.5" />
@@ -172,24 +169,27 @@ export default function SettingsProfileTab({
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-2" dir={isArabic ? 'rtl' : 'ltr'}>
+                <div className="grid grid-cols-3 gap-1.5 sm:gap-2" dir={isArabic ? 'rtl' : 'ltr'}>
                     {[
                         {
                             id: 'strict' as const,
                             titleAr: 'صارم وحازم',
-                            titleEn: 'Strict & Direct',
+                            shortAr: 'صارم',
+                            titleEn: 'Strict',
                             icon: Flame,
                         },
                         {
                             id: 'balanced' as const,
                             titleAr: 'متوازن ومشجع',
-                            titleEn: 'Balanced & Motivating',
+                            shortAr: 'متوازن',
+                            titleEn: 'Balanced',
                             icon: Sparkles,
                         },
                         {
                             id: 'analytical' as const,
                             titleAr: 'واقعي وتحليلي',
-                            titleEn: 'Analytical & Pragmatic',
+                            shortAr: 'تحليلي',
+                            titleEn: 'Analytical',
                             icon: Brain,
                         },
                     ].map((persona) => {
@@ -201,28 +201,28 @@ export default function SettingsProfileTab({
                                 type="button"
                                 onClick={() => onPersonaChange(persona.id)}
                                 className={cn(
-                                    'px-2.5 py-2 rounded-xl border text-start transition-all duration-200 cursor-pointer active:scale-[0.98] flex items-center justify-between',
+                                    'px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-xl border transition-all duration-200 cursor-pointer active:scale-[0.98] flex items-center justify-center gap-1.5 min-w-0 touch-manipulation',
                                     isSelected
-                                        ? 'border-primary/50 bg-primary/[0.08] shadow-xs ring-1 ring-primary/25'
-                                        : 'border-border/60 bg-muted/20 hover:bg-muted/40 hover:border-border'
+                                        ? 'border-primary/50 bg-primary/[0.08] shadow-xs ring-1 ring-primary/25 text-foreground'
+                                        : 'border-border/60 bg-muted/20 hover:bg-muted/40 hover:border-border text-muted-foreground'
                                 )}
                             >
-                                <div className="flex items-center gap-2 min-w-0">
-                                    <span className={cn(
-                                        'p-1.5 rounded-lg border flex items-center justify-center shrink-0',
-                                        isSelected
-                                            ? 'bg-primary text-primary-foreground border-primary'
-                                            : 'bg-muted/60 text-muted-foreground border-border/70'
-                                    )}>
-                                        <Icon className="w-3.5 h-3.5" />
-                                    </span>
-                                    <span className="font-extrabold text-xs text-foreground truncate">
-                                        {isArabic ? persona.titleAr : persona.titleEn}
-                                    </span>
-                                </div>
-                                {isSelected && (
-                                    <span className="w-2 h-2 rounded-full bg-primary shrink-0" />
-                                )}
+                                <span className={cn(
+                                    'p-1 sm:p-1.5 rounded-lg border flex items-center justify-center shrink-0',
+                                    isSelected
+                                        ? 'bg-primary text-primary-foreground border-primary'
+                                        : 'bg-muted/60 text-muted-foreground border-border/70'
+                                )}>
+                                    <Icon className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                                </span>
+                                <span className="font-extrabold text-[11px] sm:text-xs truncate">
+                                    {isArabic ? (
+                                        <>
+                                            <span className="sm:hidden">{persona.shortAr}</span>
+                                            <span className="hidden sm:inline">{persona.titleAr}</span>
+                                        </>
+                                    ) : persona.titleEn}
+                                </span>
                             </button>
                         );
                     })}
@@ -247,7 +247,7 @@ export default function SettingsProfileTab({
                         </p>
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 gap-2">
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 sm:gap-2.5">
                         {goals.map((goalItem) => {
                             const progress = goalItem.target_points > 0
                                 ? Math.min(100, Math.round((goalItem.current_points / goalItem.target_points) * 100))
@@ -268,14 +268,14 @@ export default function SettingsProfileTab({
                                         }
                                     }}
                                     className={cn(
-                                        "group rounded-xl border border-border/70 bg-card p-2.5 sm:p-3 transition-all duration-150 hover:border-primary/40 hover:shadow-xs shadow-2xs select-none",
+                                        "group rounded-xl border border-border/50 bg-card p-2.5 sm:p-3 transition-all duration-150 hover:border-primary/40 hover:shadow-xs shadow-xs select-none outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                                         onSelectGoal && "cursor-pointer"
                                     )}
                                 >
                                     {/* Header Row: Icon + Title + Actions */}
                                     <div className="flex items-center justify-between gap-2">
                                         <div className="flex items-center gap-2 min-w-0 flex-1">
-                                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary border border-primary/20 p-1.5 shadow-2xs">
+                                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary border border-primary/20 p-1.5 shadow-xs">
                                                 {getGoalIcon(goalItem.icon || 'Target')}
                                             </span>
 
@@ -305,7 +305,7 @@ export default function SettingsProfileTab({
                                                     onExportGoal(goalItem);
                                                 }}
                                                 disabled={exportingGoalId === goalItem.id}
-                                                className="flex h-8 w-8 sm:h-7 sm:w-7 touch-manipulation items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/70 border border-border/60 hover:border-primary/40 transition-all cursor-pointer active:scale-95 shadow-2xs disabled:opacity-50"
+                                                className="flex h-8 w-8 sm:h-7 sm:w-7 touch-manipulation items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/70 border border-border/50 hover:border-primary/40 transition-all cursor-pointer active:scale-95 shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50"
                                                 title={isArabic ? 'تصدير الهدف' : 'Export Goal'}
                                             >
                                                 {exportingGoalId === goalItem.id ? (

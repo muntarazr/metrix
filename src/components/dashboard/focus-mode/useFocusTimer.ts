@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { STORAGE_KEY_TIMER, MAX_HOURS } from "./focus-constants";
 import { playFocusChime } from "./focus-audio";
 
@@ -119,61 +119,6 @@ export function useFocusTimer({
   const [hoursInput, setHoursInput] = useState("0");
   const [minutesInput, setMinutesInput] = useState("25");
 
-  const prevTaskIdRef = useRef<string | undefined>(task?.id);
-  const prevIsOpenRef = useRef<boolean>(isOpen);
-
-  // Synchronize when modal is opened or a different task is selected
-  useEffect(() => {
-    if (!isOpen || !task) {
-      prevIsOpenRef.current = isOpen;
-      return;
-    }
-
-    const isNewlyOpened = !prevIsOpenRef.current && isOpen;
-    const isDifferentTask = task.id !== prevTaskIdRef.current;
-    prevIsOpenRef.current = isOpen;
-
-    if (isNewlyOpened || isDifferentTask) {
-      prevTaskIdRef.current = task.id;
-      const def = defaultMinutes * 60;
-      let loaded = false;
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY_TIMER);
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && parsed.taskId === task.id) {
-            const tot = parsed.totalDurationSeconds || def;
-            setTotalDurationSeconds(tot);
-            if (parsed.isRunning && parsed.targetEndTime) {
-              const remaining = Math.max(
-                0,
-                Math.round((parsed.targetEndTime - Date.now()) / 1000),
-              );
-              setSecondsLeft(remaining);
-              setIsRunning(remaining > 0);
-              setIsTimerFinished(remaining === 0);
-            } else {
-              setSecondsLeft(
-                typeof parsed.secondsLeft === "number"
-                  ? Math.max(0, parsed.secondsLeft)
-                  : tot,
-              );
-              setIsRunning(Boolean(parsed.isRunning));
-              setIsTimerFinished(parsed.secondsLeft === 0);
-            }
-            loaded = true;
-          }
-        }
-      } catch {}
-      if (!loaded) {
-        setTotalDurationSeconds(def);
-        setSecondsLeft(def);
-        setIsRunning(false);
-        setIsTimerFinished(false);
-      }
-    }
-  }, [isOpen, task?.id, defaultMinutes]);
-
   // Persist timer state to localStorage with targetEndTime
   useEffect(() => {
     if (isOpen && task) {
@@ -231,7 +176,7 @@ export function useFocusTimer({
     setIsTimerFinished(false);
     const curH = Math.floor(secondsLeft / 3600);
     const curM = Math.floor((secondsLeft % 3600) / 60);
-    let nextH = Math.max(0, Math.min(MAX_HOURS, curH + delta));
+    const nextH = Math.max(0, Math.min(MAX_HOURS, curH + delta));
     let nextM = curM;
 
     if (nextH === MAX_HOURS) nextM = 0;
@@ -332,7 +277,6 @@ export function useFocusTimer({
     const def = defaultMinutes * 60;
     setSecondsLeft(def);
     setTotalDurationSeconds(def);
-    prevTaskIdRef.current = undefined;
     onClose();
   };
 
@@ -350,7 +294,6 @@ export function useFocusTimer({
     const def = defaultMinutes * 60;
     setSecondsLeft(def);
     setTotalDurationSeconds(def);
-    prevTaskIdRef.current = undefined;
     onComplete(task.id, task.frequency || "daily");
     onClose();
   };

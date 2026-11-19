@@ -12,6 +12,40 @@ import {
     type SavedDraft,
 } from './manual-goal-types';
 
+function getInitialCustomCategories(): string[] {
+    if (typeof window === 'undefined') return [];
+    try {
+        const raw = localStorage.getItem(CUSTOM_CATEGORIES_STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+                return parsed.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+            }
+        }
+    } catch {
+        // ignore
+    }
+    return [];
+}
+
+function getInitialDraft(): SavedDraft | null {
+    if (typeof window === 'undefined') return null;
+    try {
+        const rawDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
+        if (rawDraft) {
+            const parsed = JSON.parse(rawDraft);
+            if (parsed && typeof parsed === 'object') {
+                if (parsed.goalTitle || (parsed.tasks && parsed.tasks.length > 0)) {
+                    return parsed as SavedDraft;
+                }
+            }
+        }
+    } catch {
+        // ignore
+    }
+    return null;
+}
+
 export function useManualGoalCreatorState(
     initialGoalText: string = '',
     onGuardStateChange?: (active: boolean) => void,
@@ -20,73 +54,83 @@ export function useManualGoalCreatorState(
     const isArabic = language === 'ar';
     const supabase = useMemo(() => createClient(), []);
 
+    // Initial draft restored synchronously on mount
+    const [initialDraft] = useState<SavedDraft | null>(() => getInitialDraft());
+
     // Step state: 1: Goal, 2: Timeline & Points, 3: Tasks & Launch
-    const [step, setStep] = useState<number>(1);
-    const [draftRestored, setDraftRestored] = useState<boolean>(false);
+    const [step, setStep] = useState<number>(() => {
+        if (initialDraft?.step && initialDraft.step >= 1 && initialDraft.step <= 3) {
+            return initialDraft.step;
+        }
+        return 1;
+    });
+    const [draftRestored, setDraftRestored] = useState<boolean>(() => Boolean(initialDraft));
 
     // Goal Identity
-    const [goalTitle, setGoalTitle] = useState(initialGoalText);
-    const [goalIcon, setGoalIcon] = useState('Target');
-    const [goalDomain, setGoalDomain] = useState<string>('skills');
+    const [goalTitle, setGoalTitle] = useState(() => initialDraft?.goalTitle || initialGoalText || '');
+    const [goalIcon, setGoalIcon] = useState(() => initialDraft?.goalIcon || 'Target');
+    const [goalDomain, setGoalDomain] = useState<string>(() => initialDraft?.goalDomain || 'skills');
 
     // Custom Categories
-    const [customCategories, setCustomCategories] = useState<string[]>([]);
+    const [customCategories, setCustomCategories] = useState<string[]>(() => {
+        const loaded = getInitialCustomCategories();
+        const restoredDomain = initialDraft?.goalDomain || 'skills';
+        const defaultKeys = new Set<string>(DOMAINS.map((d) => d.key));
+        if (!defaultKeys.has(restoredDomain) && !loaded.includes(restoredDomain)) {
+            return [...loaded, restoredDomain];
+        }
+        return loaded;
+    });
     const [isAddingCategory, setIsAddingCategory] = useState(false);
     const [newCategoryName, setNewCategoryName] = useState('');
 
     // Timeline & Points
-    const [totalDays, setTotalDays] = useState<number>(90);
-    const [difficulty, setDifficulty] = useState<DifficultyLevel>('medium');
-    const [isCustomPoints, setIsCustomPoints] = useState<boolean>(false);
-    const [customPoints, setCustomPoints] = useState<number>(9000);
+    const [mountTime] = useState(() => Date.now());
+    const [totalDays, setTotalDays] = useState<number>(() => initialDraft?.totalDays || 90);
+    const [difficulty, setDifficulty] = useState<DifficultyLevel>(() => initialDraft?.difficulty || 'medium');
+    const [isCustomPoints, setIsCustomPoints] = useState<boolean>(() => Boolean(initialDraft?.isCustomPoints));
+    const [customPoints, setCustomPoints] = useState<number>(() => initialDraft?.customPoints || 9000);
 
     // Tasks list
-    const [tasks, setTasks] = useState<ManualTaskDraft[]>([
-        {
-            id: 'task_1',
-            task_description: '',
-            frequency: 'daily',
-            schedule_days: null,
-            impact_weight: 3,
-            time_required_minutes: 30,
-            completion_criteria: '',
-        },
-    ]);
+    const [tasks, setTasks] = useState<ManualTaskDraft[]>(() => {
+        if (Array.isArray(initialDraft?.tasks) && initialDraft.tasks.length > 0) {
+            return initialDraft.tasks;
+        }
+        return [
+            {
+                id: 'task_1',
+                task_description: '',
+                frequency: 'daily',
+                schedule_days: null,
+                impact_weight: 3,
+                time_required_minutes: 30,
+                completion_criteria: '',
+            },
+        ];
+    });
 
     // Status
     const [saving, setSaving] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [showCelebration, setShowCelebration] = useState(false);
 
-    // --- 0. LOAD CUSTOM CATEGORIES ---
+    // --- 0. LOAD CUSTOM CATEGORIES FROM DB ---
     useEffect(() => {
-        try {
-            const raw = localStorage.getItem(CUSTOM_CATEGORIES_STORAGE_KEY);
-            if (raw) {
-                const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) {
-                    setCustomCategories(parsed.filter((item): item is string => typeof item === 'string' && item.trim().length > 0));
-                }
-            }
-        } catch (e) {
-            console.error('Failed to parse custom categories from localStorage', e);
-        }
-
-        // Also fetch distinct custom domains from user goals in database
+        let isMounted = true;
         (async () => {
             try {
                 const { data: { user } } = await supabase.auth.getUser();
-                if (!user) return;
+                if (!user || !isMounted) return;
                 const { data: goalsData } = await supabase
                     .from('goals')
                     .select('domain')
                     .eq('user_id', user.id);
 
-                if (goalsData && Array.isArray(goalsData)) {
-                    const defaultKeys = new Set(DOMAINS.map((d) => d.key));
+                if (goalsData && Array.isArray(goalsData) && isMounted) {
+                    const defaultKeys = new Set<string>(DOMAINS.map((d) => d.key));
                     const dbCustomDomains = goalsData
                         .map((g) => g.domain?.trim())
-                        .filter((d): d is string => Boolean(d && !defaultKeys.has(d as any)));
+                        .filter((d): d is string => Boolean(d && !defaultKeys.has(d)));
 
                     if (dbCustomDomains.length > 0) {
                         setCustomCategories((prev) => {
@@ -104,53 +148,12 @@ export function useManualGoalCreatorState(
                 // ignore
             }
         })();
+        return () => {
+            isMounted = false;
+        };
     }, [supabase]);
 
-    // --- 1. LOCAL STORAGE RESTORE ON MOUNT ---
-    useEffect(() => {
-        try {
-            const rawDraft = localStorage.getItem(DRAFT_STORAGE_KEY);
-            if (rawDraft) {
-                const parsed: SavedDraft = JSON.parse(rawDraft);
-                if (parsed && typeof parsed === 'object') {
-                    if (parsed.goalTitle || (parsed.tasks && parsed.tasks.length > 0)) {
-                        setGoalTitle(parsed.goalTitle || initialGoalText || '');
-                        setGoalIcon(parsed.goalIcon || 'Target');
-                        const restoredDomain = parsed.goalDomain || 'skills';
-                        setGoalDomain(restoredDomain);
-                        const defaultKeys = new Set(DOMAINS.map((d) => d.key));
-                        if (!defaultKeys.has(restoredDomain as any)) {
-                            setCustomCategories((prev) => {
-                                if (prev.includes(restoredDomain)) return prev;
-                                const next = [...prev, restoredDomain];
-                                try {
-                                    localStorage.setItem(CUSTOM_CATEGORIES_STORAGE_KEY, JSON.stringify(next));
-                                } catch {
-                                    // ignore
-                                }
-                                return next;
-                            });
-                        }
-                        setTotalDays(parsed.totalDays || 90);
-                        setDifficulty(parsed.difficulty || 'medium');
-                        setIsCustomPoints(Boolean(parsed.isCustomPoints));
-                        setCustomPoints(parsed.customPoints || 9000);
-                        if (Array.isArray(parsed.tasks) && parsed.tasks.length > 0) {
-                            setTasks(parsed.tasks);
-                        }
-                        if (parsed.step && parsed.step >= 1 && parsed.step <= 3) {
-                            setStep(parsed.step);
-                        }
-                        setDraftRestored(true);
-                    }
-                }
-            }
-        } catch (err) {
-            console.error('Failed to parse goal draft from localStorage', err);
-        }
-    }, [initialGoalText]);
-
-    // --- 2. LOCAL STORAGE AUTO-SAVE ON CHANGE ---
+    // --- 1. LOCAL STORAGE AUTO-SAVE ON CHANGE ---
     useEffect(() => {
         try {
             const draft: SavedDraft = {
@@ -211,14 +214,14 @@ export function useManualGoalCreatorState(
 
     // Calculate Completion Date
     const targetDateFormatted = useMemo(() => {
-        const targetDate = new Date(Date.now() + totalDays * 24 * 60 * 60 * 1000);
+        const targetDate = new Date(mountTime + totalDays * 24 * 60 * 60 * 1000);
         return targetDate.toLocaleDateString(isArabic ? 'ar-EG' : 'en-US', {
             year: 'numeric',
             month: 'long',
             day: 'numeric',
             weekday: 'long',
         });
-    }, [totalDays, isArabic]);
+    }, [mountTime, totalDays, isArabic]);
 
     // Navigation guard
     const isDirty = useMemo(() => {

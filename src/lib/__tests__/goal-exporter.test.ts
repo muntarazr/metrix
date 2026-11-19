@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import {
     computeGoalExportAnalytics,
     generateGoalMarkdownDossier,
@@ -238,9 +239,17 @@ test('generateGoalJsonExport outputs valid JSON with complete hierarchy', () => 
 });
 
 test('exportGoalMarkdownDirect and exportGoalJsonDirect execute successfully with mock Supabase client', async () => {
-    const mockSupabase: any = {
+    type MockResolve = (val: { data: unknown; error: null }) => void;
+    interface MockQueryBuilder {
+        select: () => MockQueryBuilder;
+        eq: () => MockQueryBuilder;
+        order: () => MockQueryBuilder;
+        single: () => Promise<{ data: unknown; error: null }>;
+        then: (resolve: MockResolve) => void;
+    }
+    const mockSupabase = {
         from: (table: string) => {
-            const queryBuilder: any = {
+            const queryBuilder: MockQueryBuilder = {
                 select: () => queryBuilder,
                 eq: () => queryBuilder,
                 order: () => queryBuilder,
@@ -248,7 +257,7 @@ test('exportGoalMarkdownDirect and exportGoalJsonDirect execute successfully wit
                     if (table === 'goals') return { data: mockGoalData.goal, error: null };
                     return { data: null, error: null };
                 },
-                then: (resolve: any) => {
+                then: (resolve: MockResolve) => {
                     if (table === 'goals') return resolve({ data: mockGoalData.goal, error: null });
                     if (table === 'sub_layers') return resolve({ data: mockGoalData.tasks, error: null });
                     if (table === 'task_checkins') return resolve({ data: mockGoalData.checkins, error: null });
@@ -266,10 +275,10 @@ test('exportGoalMarkdownDirect and exportGoalJsonDirect execute successfully wit
 
     // In Node test environment, window is undefined, so downloadExportFile safely returns without DOM errors
     await assert.doesNotReject(async () => {
-        await exportGoalMarkdownDirect(mockSupabase, { id: 'test-goal-uuid-1234', title: 'Test Goal' }, true);
+        await exportGoalMarkdownDirect(mockSupabase as unknown as SupabaseClient, { id: 'test-goal-uuid-1234', title: 'Test Goal' }, true);
     });
 
     await assert.doesNotReject(async () => {
-        await exportGoalJsonDirect(mockSupabase, { id: 'test-goal-uuid-1234', title: 'Test Goal' });
+        await exportGoalJsonDirect(mockSupabase as unknown as SupabaseClient, { id: 'test-goal-uuid-1234', title: 'Test Goal' });
     });
 });

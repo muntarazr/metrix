@@ -1,8 +1,7 @@
 'use client';
 
-import { Users } from 'lucide-react';
+import { Swords } from 'lucide-react';
 import type { ChallengeSnapshot } from './challenge-types';
-import { cardClass } from './challenge-types';
 import { ScoreCard } from './ScoreCard';
 
 interface BoardCardProps {
@@ -25,10 +24,10 @@ interface BoardCardProps {
 
 export function BoardCard({ snapshot, isArabic, numberFormatter, ui, t }: BoardCardProps) {
   return (
-    <section className="rounded-xl border border-border bg-card p-3 shadow-sm shadow-black/[0.02] sm:p-4">
-      <div className="mb-2 flex items-center gap-2">
-        <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-muted/60 border border-border/70 text-muted-foreground">
-          <Users className="h-4 w-4" />
+    <section className="rounded-xl border border-border/50 bg-card p-3 sm:p-4 shadow-sm">
+      <div className="mb-3 flex items-center gap-2.5">
+        <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary shadow-xs">
+          <Swords className="h-4 w-4" />
         </div>
         <div className="text-sm font-bold tracking-tight text-foreground">{ui.boardTitle}</div>
       </div>

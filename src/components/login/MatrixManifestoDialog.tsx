@@ -1,6 +1,7 @@
 'use client';
 
 import * as Dialog from '@radix-ui/react-dialog';
+import { X } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -43,15 +44,25 @@ export function MatrixManifestoDialog({
         <Dialog.Content
           dir={isArabic ? 'rtl' : 'ltr'}
           className={cn(
-            'scrollbar-thin overscroll-contain fixed left-1/2 top-1/2 z-50 w-[calc(100%-1.5rem)] max-w-[36rem] max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] -translate-x-1/2 -translate-y-1/2 overflow-x-hidden overflow-y-auto rounded-[1.5rem] sm:rounded-[2rem] border border-border bg-background shadow-[0_32px_90px_rgba(15,23,42,0.18)] outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
-            isArabic ? 'text-right' : 'text-left'
+            'scrollbar-thin overscroll-contain fixed left-1/2 top-1/2 z-50 w-[calc(100%-1.5rem)] max-w-[36rem] max-h-[calc(100dvh-1.5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] -translate-x-1/2 -translate-y-1/2 overflow-x-hidden overflow-y-auto rounded-2xl border border-border/50 bg-background shadow-2xl outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+            'text-start'
           )}
         >
           <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-black/15 to-transparent" />
 
+          <Dialog.Close asChild>
+            <button
+              type="button"
+              className="absolute top-3.5 end-3.5 sm:top-4 sm:end-4 z-10 flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-muted-foreground hover:bg-muted/80 hover:text-foreground transition-all cursor-pointer touch-manipulation active:scale-95"
+              aria-label={isArabic ? 'إغلاق' : 'Close'}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </Dialog.Close>
+
           <div className="space-y-4 sm:space-y-6 p-4 min-[380px]:p-5 sm:p-7">
             <div className="space-y-2.5 sm:space-y-3">
-              <div className="inline-flex rounded-full border border-border bg-muted px-3 py-1 text-[0.72rem] font-semibold text-muted-foreground">
+              <div className="inline-flex rounded-full border border-border/50 bg-muted px-3 py-1 text-[0.72rem] font-semibold text-muted-foreground">
                 {t.badge}
               </div>
 
@@ -60,14 +71,14 @@ export function MatrixManifestoDialog({
               </Dialog.Title>
             </div>
 
-            <div className="rounded-[1.25rem] sm:rounded-[1.5rem] border border-border bg-muted/60 p-3.5 min-[380px]:p-4 sm:p-5">
+            <div className="rounded-xl border border-border/50 bg-muted/60 p-3.5 min-[380px]:p-4 sm:p-5">
               <Dialog.Description className="text-sm leading-7 sm:leading-8 text-muted-foreground sm:text-[0.98rem]">
                 {t.body}
               </Dialog.Description>
             </div>
 
             <Dialog.Close asChild>
-              <Button className="h-12 w-full rounded-2xl text-base font-semibold shadow-[0_18px_40px_rgba(15,23,42,0.16)] sm:h-14">
+              <Button className="h-12 w-full rounded-xl text-base font-semibold shadow-xs sm:h-14 cursor-pointer touch-manipulation active:scale-[0.98]">
                 {t.close}
               </Button>
             </Dialog.Close>

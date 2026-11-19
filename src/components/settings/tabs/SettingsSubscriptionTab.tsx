@@ -222,16 +222,23 @@ export default function SettingsSubscriptionTab({
                 {/* Mobile View (< md): Contained Plan Box with Segmented Tabs */}
                 <div className="md:hidden rounded-2xl border border-border/70 bg-card p-3.5 shadow-xs space-y-3">
                     {/* Segmented Plan Switcher */}
-                    <div className="grid grid-cols-3 p-1 rounded-xl bg-muted/50 border border-border/60 gap-1 text-xs font-bold">
+                    <div
+                        role="tablist"
+                        aria-label={isArabic ? "خطط الاشتراك" : "Subscription plans"}
+                        className="grid grid-cols-3 p-1 rounded-xl bg-muted/50 border border-border/60 gap-1 text-xs font-bold"
+                    >
                         {plans.map((p) => {
                             const isSelected = selectedPlan.id === p.id;
                             return (
                                 <button
                                     key={p.id}
                                     type="button"
+                                    role="tab"
+                                    aria-selected={isSelected}
+                                    aria-label={p.name}
                                     onClick={() => setSelectedPlanId(p.id)}
                                     className={cn(
-                                        'py-1.5 px-1 rounded-lg transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 text-center select-none',
+                                        'py-1.5 px-1 rounded-lg transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 text-center select-none touch-manipulation',
                                         isSelected
                                             ? 'bg-card text-foreground shadow-xs border border-border/70'
                                             : 'text-muted-foreground hover:text-foreground'

@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createClient } from '@/utils/supabase/client';
 
 export interface PersistGoalTaskInput {
@@ -16,7 +17,7 @@ export interface PersistGoalTaskInput {
 }
 
 export interface PersistGoalInput {
-    supabaseClient?: any;
+    supabaseClient?: SupabaseClient;
     userId: string;
     title: string;
     domain?: string;
@@ -30,7 +31,7 @@ export interface PersistGoalInput {
 }
 
 export interface PersistGoalResult {
-    goal: any;
+    goal: Record<string, unknown>;
     tasksCount: number;
 }
 
@@ -63,7 +64,7 @@ export async function persistGoalWithTaskTree(input: PersistGoalInput): Promise<
         estimatedCompletionDate ||
         new Date(Date.now() + totalDays * 24 * 60 * 60 * 1000).toISOString();
 
-    const goalPayload: Record<string, any> = {
+    const goalPayload: Record<string, unknown> = {
         user_id: userId,
         title,
         domain: domain || 'other',
@@ -113,8 +114,9 @@ export async function persistGoalWithTaskTree(input: PersistGoalInput): Promise<
             let { error: subError } = await client.from('sub_layers').insert(subRows);
 
             if (subError && (subError.message || '').includes('schedule_days')) {
-                const fallbackRows = subRows.map((row: any) => {
-                    const { schedule_days, ...rest } = row;
+                const fallbackRows = subRows.map((row) => {
+                    const rest = { ...row };
+                    delete (rest as { schedule_days?: unknown }).schedule_days;
                     return rest;
                 });
                 ({ error: subError } = await client.from('sub_layers').insert(fallbackRows));

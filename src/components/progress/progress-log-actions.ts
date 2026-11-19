@@ -279,7 +279,17 @@ export async function submitMultiGoalLog({
     throw new Error(multiData?.error || multiData?.message || `HTTP ${res.status}`);
   }
 
-  const evaluatedGoals = multiData.goals || [];
+  interface EvaluatedGoalResponseItem {
+    goal_id: string;
+    goal_title: string;
+    extracted_activity?: string;
+    points_to_award: number;
+    mentioned: boolean;
+    feedback: string;
+    completed_task_ids?: string[];
+  }
+
+  const evaluatedGoals: EvaluatedGoalResponseItem[] = multiData.goals || [];
   const nowIso = new Date().toISOString();
   let totalPointsAdded = 0;
 
@@ -347,11 +357,11 @@ export async function submitMultiGoalLog({
   }
 
   const breakdownItems: DailyLogBreakdownItem[] = evaluatedGoals.map(
-    (eg: any) => ({
+    (eg) => ({
       task_id: eg.goal_id,
-      task_description: `${eg.goal_title}: ${eg.extracted_activity}`,
+      task_description: `${eg.goal_title}: ${eg.extracted_activity || ""}`,
       points: eg.points_to_award,
-      status: eg.mentioned ? "done" : "skipped",
+      status: eg.mentioned ? "done" : "missed",
       evidence: eg.feedback,
     }),
   );

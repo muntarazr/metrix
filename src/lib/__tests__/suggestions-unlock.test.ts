@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   calendarDaysSinceGoalCreation,
   getSuggestionsUnlockStatus,
-  SUGGESTIONS_REQUIRED_DAYS,
 } from '../goal-dates.ts';
 
 test('calendarDaysSinceGoalCreation returns 0 for today', () => {

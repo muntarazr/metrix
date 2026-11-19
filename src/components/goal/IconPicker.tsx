@@ -361,8 +361,18 @@ export function getIconComponent(iconName: string) {
 }
 
 export function getGoalIcon(iconName: string | undefined | null) {
-    const IconComponent = (iconName && ICONS[iconName as IconName]) || Target;
-    return <IconComponent className="w-full h-full" />;
+    if (!iconName) {
+        return <Target className="w-full h-full" />;
+    }
+    const IconComponent = ICONS[iconName as IconName];
+    if (IconComponent) {
+        return <IconComponent className="w-full h-full" />;
+    }
+    return (
+        <span className="flex h-full w-full items-center justify-center text-center leading-none select-none text-base sm:text-lg">
+            {iconName}
+        </span>
+    );
 }
 
 interface GoalIconPickerProps {

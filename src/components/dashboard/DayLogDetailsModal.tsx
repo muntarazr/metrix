@@ -52,6 +52,15 @@ export function DayLogDetailsModal({
   dayDetailLabel,
   noLogsForDayLabel,
 }: DayLogDetailsModalProps) {
+  React.useEffect(() => {
+    if (!selectedDate) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedDate, onClose]);
+
   if (!selectedDate || typeof document === "undefined") {
     return null;
   }
@@ -62,22 +71,28 @@ export function DayLogDetailsModal({
     <div
       className="fixed inset-0 z-[120] flex items-end justify-center bg-background/60 p-0 backdrop-blur-md sm:p-4 lg:items-center"
       onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="day-log-details-title"
     >
       <div
-        className="relative flex max-h-[calc(100dvh-0.75rem-env(safe-area-inset-top,0px))] w-full max-w-none flex-col overflow-hidden rounded-t-[24px] border border-border bg-card shadow-2xl shadow-black/10 sm:max-h-[85vh] sm:w-[min(calc(100vw-2rem),28rem)] sm:rounded-[24px] lg:w-[min(calc(100vw-3rem),42rem)] lg:max-w-2xl lg:rounded-2xl"
+        className="relative flex max-h-[calc(100dvh-0.75rem-env(safe-area-inset-top,0px))] w-full max-w-none flex-col overflow-hidden rounded-t-2xl border border-border/50 bg-card shadow-2xl shadow-black/10 sm:max-h-[85vh] sm:w-[min(calc(100vw-2rem),28rem)] sm:rounded-2xl lg:w-[min(calc(100vw-3rem),42rem)] lg:max-w-2xl"
         onClick={(event) => event.stopPropagation()}
         dir={isArabic ? "rtl" : "ltr"}
       >
-        <div className="flex justify-center py-3">
+        <div className="flex justify-center py-3 sm:hidden">
           <div className="h-1 w-10 rounded-full bg-muted-foreground/20" />
         </div>
 
         <div className="flex items-start justify-between gap-4 border-b border-border/70 px-4 pb-3 sm:px-5 sm:pb-4">
           <div>
-            <p className="text-[11px] font-bold text-muted-foreground/75 uppercase tracking-wider">
+            <p className="text-[11px] font-bold text-muted-foreground/75 ltr:uppercase ltr:tracking-wider rtl:tracking-normal rtl:normal-case">
               {dayDetailLabel}
             </p>
-            <p className="mt-1 text-[15px] font-extrabold text-foreground sm:text-base">
+            <p
+              id="day-log-details-title"
+              className="mt-1 text-[15px] font-extrabold text-foreground sm:text-base"
+            >
               {new Date(`${selectedDate}T12:00:00`).toLocaleDateString(
                 locale,
                 {
@@ -96,7 +111,7 @@ export function DayLogDetailsModal({
             {!selectedDayIsFrozen && selectedDayBadgeLabel && (
               <div
                 className={cn(
-                  "mt-2.5 inline-flex items-center rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] ring-1",
+                  "mt-2.5 inline-flex items-center rounded-full px-3 py-1 text-[10px] font-bold ltr:uppercase ltr:tracking-[0.14em] rtl:tracking-normal rtl:normal-case ring-1",
                   selectedDayBadge === "exceptional"
                     ? "bg-primary/12 text-primary ring-primary/25"
                     : "bg-chart-2/12 text-chart-2 ring-chart-2/20",
@@ -125,7 +140,8 @@ export function DayLogDetailsModal({
             <button
               type="button"
               onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-xl text-muted-foreground transition-all duration-200 hover:bg-muted/60 hover:text-foreground active:scale-95 cursor-pointer"
+              className="flex h-9 w-9 sm:h-8 sm:w-8 min-h-[36px] items-center justify-center rounded-xl text-muted-foreground transition-all duration-200 hover:bg-muted/60 hover:text-foreground active:scale-95 cursor-pointer touch-manipulation"
+              aria-label={isArabic ? "إغلاق" : "Close"}
             >
               <X className="h-4 w-4" />
             </button>
@@ -201,7 +217,7 @@ export function DayLogDetailsModal({
                     {performanceLabel && (
                       <div
                         className={cn(
-                          "inline-flex items-center rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-[0.14em] ring-1 shadow-sm",
+                          "inline-flex items-center rounded-full px-3 py-1 text-[10px] font-bold ltr:uppercase ltr:tracking-[0.14em] rtl:tracking-normal rtl:normal-case ring-1 shadow-sm",
                           performanceMeta?.performance_tier ===
                             "exceptional"
                             ? "bg-primary/12 text-primary ring-primary/25"
@@ -217,9 +233,8 @@ export function DayLogDetailsModal({
                     )}
 
                     <p
-                      className="text-sm font-semibold leading-relaxed text-foreground"
+                      className="text-sm font-semibold leading-relaxed text-foreground text-start"
                       dir={inputRTL ? "rtl" : "ltr"}
-                      style={{ textAlign: inputRTL ? "right" : "left" }}
                     >
                       {log.user_input}
                     </p>
@@ -228,11 +243,8 @@ export function DayLogDetailsModal({
                       <div className="flex items-start gap-2.5 border-t border-border/45 pt-2.5 text-xs text-muted-foreground/75">
                         <MessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary/50" />
                         <p
-                          className="italic leading-relaxed"
+                          className="italic leading-relaxed text-start"
                           dir={feedbackRTL ? "rtl" : "ltr"}
-                          style={{
-                            textAlign: feedbackRTL ? "right" : "left",
-                          }}
                         >
                           {log.ai_feedback}
                         </p>

@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
 
         const result = await PlanArchitectService.createSequentialPlan(goal, answers, targetDeadline, structured_input);
         return NextResponse.json(result);
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("API plan error:", error);
         if (error instanceof GeminiQuotaError) {
             return NextResponse.json({
@@ -34,6 +34,6 @@ export async function POST(req: NextRequest) {
                 retryAfterSeconds: error.retryAfterSeconds
             }, { status: 429 });
         }
-        return NextResponse.json({ error: error?.message || 'Failed to create plan' }, { status: 500 });
+        return NextResponse.json({ error: error instanceof Error ? error.message : 'Failed to create plan' }, { status: 500 });
     }
 }

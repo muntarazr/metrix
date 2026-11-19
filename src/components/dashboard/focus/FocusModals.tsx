@@ -8,6 +8,7 @@ import TaskCriteriaDialog from "../TaskCriteriaDialog";
 import TaskDeleteConfirmDialog from "../TaskDeleteConfirmDialog";
 import type { FocusModeTaskData } from "./useFocusModeState";
 import type { TaskColorKey } from "@/lib/task-colors";
+import type { TaskAddPayload } from "../useTaskOperations";
 
 export interface FocusModalsProps {
   isArabic: boolean;
@@ -32,18 +33,8 @@ export interface FocusModalsProps {
     }>
   >;
 
-  onSetNewMainText: (text: string) => void;
-  onSetNewMainCriteria?: (criteria: string) => void;
-  onSetNewMainFreq: (freq: "daily" | "weekly") => void;
-  onSetNewMainWeight?: (weight: number) => void;
-  onSetNewMainColor?: (color: TaskColorKey | null) => void;
-  onAddMain: () => void;
-
-  onSetNewSubText: (text: string) => void;
-  onSetNewSubCriteria?: (criteria: string) => void;
-  onSetNewSubFreq: (freq: "daily" | "weekly") => void;
-  onSetNewSubWeight?: (weight: number) => void;
-  onAddSub: (parentId: string) => void;
+  onAddMain: (data?: TaskAddPayload) => Promise<void> | void;
+  onAddSub: (parentId: string, data?: TaskAddPayload) => Promise<void> | void;
 
   criteriaDialogTask: {
     id: string;
@@ -83,16 +74,7 @@ export function FocusModals({
   onToggleCheckin,
   addModalConfig,
   setAddModalConfig,
-  onSetNewMainText,
-  onSetNewMainCriteria,
-  onSetNewMainFreq,
-  onSetNewMainWeight,
-  onSetNewMainColor,
   onAddMain,
-  onSetNewSubText,
-  onSetNewSubCriteria,
-  onSetNewSubFreq,
-  onSetNewSubWeight,
   onAddSub,
   criteriaDialogTask,
   setCriteriaDialogTask,
@@ -108,26 +90,12 @@ export function FocusModals({
     weight: number;
     color?: TaskColorKey | null;
     icon?: string;
+    timeRequiredMinutes?: number | null;
   }) => {
     if (addModalConfig.type === "main") {
-      onSetNewMainText(data.title);
-      onSetNewMainCriteria?.(data.criteria);
-      onSetNewMainFreq(data.frequency);
-      if (onSetNewMainWeight) onSetNewMainWeight(data.weight);
-      if (data.color !== undefined && onSetNewMainColor) onSetNewMainColor(data.color);
-      // Execute creation
-      setTimeout(() => {
-        onAddMain();
-      }, 50);
+      await onAddMain(data);
     } else if (addModalConfig.parentId) {
-      onSetNewSubText(data.title);
-      onSetNewSubCriteria?.(data.criteria);
-      onSetNewSubFreq(data.frequency);
-      if (onSetNewSubWeight) onSetNewSubWeight(data.weight);
-      // Execute creation
-      setTimeout(() => {
-        onAddSub(addModalConfig.parentId!);
-      }, 50);
+      await onAddSub(addModalConfig.parentId, data);
     }
   };
 

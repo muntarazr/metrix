@@ -7,12 +7,12 @@ import {
   HelpCircle,
   CheckSquare,
   Plus,
-  Lock,
   ArrowUpDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DailyFocusSession } from "@/lib/daily-focus";
 import { AiChipIcon } from "@/components/ui/AiChipIcon";
+import type { Translations } from "@/lib/translations";
 
 export interface FocusTabHeaderProps {
   focusSection: "tasks" | "suggestions" | "questions";
@@ -20,7 +20,7 @@ export interface FocusTabHeaderProps {
   focusStats: { totalSubtasks: number; completedSubtasks: number };
   dailyFocus: DailyFocusSession | null;
   isArabic: boolean;
-  t: any;
+  t: Translations;
   onOpenAddModal: () => void;
   isSuggestionsLocked?: boolean;
   daysUntilSuggestionsUnlock?: number;
@@ -51,35 +51,38 @@ export function FocusTabHeader({
     <div className="shrink-0 px-2 py-1 min-[360px]:px-2.5 min-[360px]:py-1.5 sm:px-4 sm:py-2 border-b border-border/50 bg-card/30 backdrop-blur-xs">
       <div className="flex items-center justify-between gap-1.5 sm:gap-3">
         {/* Sub-navigation Switcher: Tasks, Suggestions, Questions */}
-        <div className="flex-1 min-w-0 sm:flex-initial inline-flex items-center rounded-lg sm:rounded-xl border border-border/50 bg-background/60 p-0.5 sm:p-1 gap-1 shadow-xs backdrop-blur-sm">
+        <div
+          role="tablist"
+          aria-label={isArabic ? "أقسام التركيز" : "Focus sections"}
+          className="flex-1 min-w-0 sm:flex-initial inline-flex items-center rounded-xl border border-border/50 bg-muted/60 p-0.5 sm:p-1 gap-1 shadow-xs select-none"
+        >
           {sectionTabs.map((tab) => {
             const isActive = focusSection === tab.key;
             return (
               <button
                 key={tab.key}
                 type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-label={tab.label}
                 onClick={() => onSelectSection(tab.key)}
                 className={cn(
-                  "inline-flex flex-1 sm:flex-initial h-6.5 min-[360px]:h-7 sm:h-7.5 items-center justify-center gap-1 sm:gap-1.5 rounded-md sm:rounded-lg px-2 sm:px-2.5 min-w-0 font-medium text-[10.5px] min-[360px]:text-[11px] sm:text-xs transition-all duration-200 cursor-pointer select-none active:scale-95 touch-manipulation",
+                  "inline-flex flex-1 sm:flex-initial h-7 sm:h-7.5 items-center justify-center gap-1 sm:gap-1.5 rounded-lg px-2 sm:px-2.5 min-w-0 font-medium text-[11px] sm:text-xs transition-all duration-150 cursor-pointer select-none touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background active:scale-[0.98]",
                   isActive
-                    ? tab.key === "tasks"
-                      ? "bg-primary text-primary-foreground font-semibold shadow-xs shadow-primary/20"
-                      : tab.key === "suggestions"
-                      ? "bg-amber-500/15 text-amber-700 dark:text-amber-400 font-semibold border border-amber-500/30 shadow-xs"
-                      : "bg-sky-500/15 text-sky-700 dark:text-sky-400 font-semibold border border-sky-500/30 shadow-xs"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50 border border-transparent",
+                    ? "bg-card text-foreground font-semibold shadow-xs border border-border/50"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/30 font-medium border border-transparent",
                 )}
               >
                 {tab.key === "tasks" ? (
-                  <ListTodo className={cn("h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 transition-transform", isActive && "scale-105")} />
+                  <ListTodo className={cn("h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 transition-transform", isActive ? "text-primary scale-105" : "opacity-80")} />
                 ) : tab.key === "suggestions" ? (
                   isSuggestionsLocked ? (
                     <AiChipIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 opacity-80" />
                   ) : (
-                    <Sparkles className={cn("h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 transition-transform", isActive ? "text-amber-500 scale-105" : "opacity-80")} />
+                    <Sparkles className={cn("h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 transition-transform", isActive ? "text-primary scale-105" : "opacity-80")} />
                   )
                 ) : (
-                  <HelpCircle className={cn("h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 transition-transform", isActive ? "text-sky-500 scale-105" : "opacity-80")} />
+                  <HelpCircle className={cn("h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0 transition-transform", isActive ? "text-primary scale-105" : "opacity-80")} />
                 )}
                 <span className="truncate">
                   {tab.label}
@@ -90,7 +93,7 @@ export function FocusTabHeader({
                   </span>
                 )}
                 {tab.key === "questions" && !dailyFocus?.answered_at && (
-                  <span className={cn("shrink-0 size-1.5 rounded-full animate-pulse", isActive ? "bg-sky-400" : "bg-primary")} />
+                  <span className={cn("shrink-0 size-1.5 rounded-full animate-pulse", isActive ? "bg-primary" : "bg-primary/70")} />
                 )}
               </button>
             );
@@ -130,7 +133,7 @@ export function FocusTabHeader({
             <button
               type="button"
               onClick={onOpenAddModal}
-              className="inline-flex h-6.5 w-6.5 min-[360px]:h-7 min-[360px]:w-7 sm:h-8 sm:w-auto shrink-0 items-center justify-center sm:gap-1.5 rounded-md sm:rounded-lg sm:px-2.5 text-xs font-medium transition-all duration-150 cursor-pointer active:scale-95 bg-primary text-primary-foreground shadow-xs shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)] hover:bg-primary/90"
+              className="inline-flex h-7.5 w-7.5 min-[360px]:h-8 min-[360px]:w-8 sm:h-8 sm:w-auto shrink-0 items-center justify-center sm:gap-1.5 rounded-md sm:rounded-lg sm:px-2.5 text-xs font-medium transition-all duration-150 cursor-pointer active:scale-95 bg-primary text-primary-foreground shadow-xs shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)] hover:bg-primary/90 touch-manipulation select-none"
               aria-label={isArabic ? "إضافة مهمة" : "Add Task"}
               title={isArabic ? "إضافة مهمة" : "Add Task"}
             >

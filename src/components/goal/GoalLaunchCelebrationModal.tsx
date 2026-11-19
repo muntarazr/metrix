@@ -1,7 +1,7 @@
 'use client';
 
+import { useEffect } from 'react';
 import { Trophy, ArrowLeft, ArrowRight, Zap, Calendar } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import { formatDurationLabel } from './goal-creator-helpers';
 
 interface GoalLaunchCelebrationModalProps {
@@ -21,13 +21,28 @@ export default function GoalLaunchCelebrationModal({
     isArabic = true,
     onStartDayOne,
 }: GoalLaunchCelebrationModalProps) {
+    useEffect(() => {
+        if (!open) return;
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') onStartDayOne();
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [open, onStartDayOne]);
+
     if (!open) return null;
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/85 backdrop-blur-md animate-in fade-in duration-200">
+        <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 min-[380px]:p-4 bg-background/85 backdrop-blur-md animate-in fade-in duration-200"
+            onClick={onStartDayOne}
+            role="dialog"
+            aria-modal="true"
+        >
             <div
-                className="w-full max-w-md rounded-3xl border border-primary/30 bg-card p-5 sm:p-8 shadow-2xl space-y-4 sm:space-y-6 text-center relative overflow-y-auto overflow-x-hidden overscroll-contain max-h-[85dvh] sm:max-h-[92dvh] scrollbar-thin"
+                className="w-full max-w-md rounded-3xl border border-primary/30 bg-card p-5 sm:p-8 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-8 shadow-2xl space-y-4 sm:space-y-6 text-center relative overflow-y-auto overflow-x-hidden overscroll-contain max-h-[calc(100dvh-2rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px))] sm:max-h-[92dvh] scrollbar-thin"
                 dir={isArabic ? 'rtl' : 'ltr'}
+                onClick={(e) => e.stopPropagation()}
             >
                 {/* Decorative background glow */}
                 <div className="absolute -top-12 -start-12 w-36 h-36 rounded-full bg-primary/15 blur-2xl pointer-events-none" />
@@ -76,7 +91,7 @@ export default function GoalLaunchCelebrationModal({
                 <button
                     type="button"
                     onClick={onStartDayOne}
-                    className="w-full py-3.5 px-6 rounded-2xl bg-foreground text-background font-black text-sm sm:text-base hover:opacity-90 active:scale-[0.98] transition-all shadow-xl flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full h-12 min-h-[48px] py-3 px-6 rounded-2xl bg-foreground text-background font-black text-sm sm:text-base hover:opacity-90 active:scale-[0.98] transition-all shadow-xl flex items-center justify-center gap-2 cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background"
                 >
                     <span>{isArabic ? 'هيا نبدأ مهام اليوم' : 'Let’s Start Today’s Tasks'}</span>
                     {isArabic ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}

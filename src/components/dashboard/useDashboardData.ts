@@ -143,7 +143,7 @@ export function useDashboardData({
               icon: row.icon || null,
               accent_color: row.accent_color || null,
               schedule_days: (() => {
-                const dbVal = (row as any).schedule_days;
+                const dbVal = (row as { schedule_days?: unknown }).schedule_days;
                 if (dbVal !== undefined && dbVal !== null) return dbVal;
                 try {
                   const raw =
@@ -158,8 +158,8 @@ export function useDashboardData({
             })),
           );
         }
-      } catch (err: any) {
-        const errMsg = err?.message || String(err);
+      } catch (err: unknown) {
+        const errMsg = err instanceof Error ? err.message : String(err);
         console.error("fetchTasks error:", errMsg);
         setTasks((prev) => {
           if (prev.length === 0) {

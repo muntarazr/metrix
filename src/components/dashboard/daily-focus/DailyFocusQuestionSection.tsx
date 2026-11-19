@@ -43,19 +43,23 @@ export function DailyFocusQuestionSection({
   const showAnswerInput = !hasAnswer || editingAnswer;
 
   return (
-    <section className="rounded-xl border border-border/70 bg-card p-4 sm:p-5 shadow-xs">
-      <div className="flex items-center gap-2 mb-3">
-        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-medium text-primary border border-primary/20 shadow-xs">
-          <Sparkles className="h-3 w-3" />
-          {isArabic ? "سؤال اليوم" : "Today's Question"}
-        </span>
-
-        {hasAnswer ? (
-          <span className="ms-auto inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-[10px] font-medium text-primary shadow-xs">
-            <Check className="h-3 w-3" />
-            {isArabic ? "تمت الإجابة" : "Answered"}
+    <section className="rounded-xl border border-border/50 bg-card p-3 sm:p-3.5 shadow-xs">
+      <div className="flex items-center gap-2.5 mb-2.5">
+        <div className="flex h-8 w-8 sm:h-8.5 sm:w-8.5 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary shadow-2xs">
+          <Sparkles className="h-4 w-4" />
+        </div>
+        <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
+          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary border border-primary/20 shadow-2xs">
+            {isArabic ? "سؤال اليوم" : "Today's Question"}
           </span>
-        ) : null}
+
+          {hasAnswer ? (
+            <span className="ms-auto inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold text-primary shadow-2xs">
+              <Check className="h-3 w-3" />
+              {isArabic ? "تمت الإجابة" : "Answered"}
+            </span>
+          ) : null}
+        </div>
       </div>
 
       {loading && !dailyFocus ? (
@@ -153,7 +157,7 @@ export function DailyFocusQuestionSection({
                 disabled={loading || submitting}
                 rows={3}
                 className={cn(
-                  "block min-h-20 w-full rounded-xl border border-border/70 bg-background px-3.5 py-2.5 pb-12 pe-12 text-base sm:text-sm leading-relaxed text-foreground outline-none transition-all placeholder:text-muted-foreground/50 focus:border-primary/30 focus:ring-2 focus:ring-primary/15",
+                  "block min-h-[72px] sm:min-h-[80px] w-full rounded-xl border border-border/70 bg-background px-3 py-2 pb-11 pe-11 text-base sm:text-sm leading-relaxed text-foreground outline-none transition-all placeholder:text-muted-foreground/50 focus:border-primary/30 focus:ring-2 focus:ring-primary/15",
                   (loading || submitting) && "cursor-not-allowed opacity-70",
                 )}
                 dir={isArabic ? "rtl" : "ltr"}
@@ -179,7 +183,7 @@ export function DailyFocusQuestionSection({
                 setEditingAnswer(false);
               }}
               disabled={submitDisabled}
-              className="inline-flex h-9 flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-xs sm:text-sm font-medium text-primary-foreground shadow-xs shadow-primary/20 hover:bg-primary/90 transition-all cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-8.5 sm:h-9 flex-1 items-center justify-center gap-2 rounded-xl bg-primary px-3.5 text-xs sm:text-sm font-semibold text-primary-foreground shadow-xs shadow-primary/25 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)] hover:bg-primary/90 transition-all cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background"
             >
               {submitting ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -192,7 +196,7 @@ export function DailyFocusQuestionSection({
               <button
                 type="button"
                 onClick={() => setEditingAnswer(false)}
-                className="inline-flex h-9 items-center justify-center rounded-lg border border-border/80 bg-card px-4 text-xs sm:text-sm font-medium text-foreground shadow-xs hover:bg-accent cursor-pointer transition-all active:scale-[0.98]"
+                className="inline-flex h-8.5 sm:h-9 items-center justify-center rounded-xl border border-border/80 bg-card px-3.5 text-xs sm:text-sm font-semibold text-foreground shadow-xs hover:bg-accent cursor-pointer transition-all active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background"
               >
                 {t.cancel}
               </button>

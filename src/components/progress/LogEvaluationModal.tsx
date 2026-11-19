@@ -1,17 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   X,
   Trophy,
   Flame,
-  AlertCircle,
   Sparkles,
   MessageSquare,
   ArrowUp,
-  RotateCcw,
   Calendar,
-  Check,
 } from "lucide-react";
 import { parseDailyLogBreakdown, getDailyPerformanceLabel } from "@/lib/daily-log-feedback";
 import { formatNumberEn, textDirectionFor } from "@/lib/utils";
@@ -81,6 +78,20 @@ export default function LogEvaluationModal({
     { hour: "2-digit", minute: "2-digit" },
   );
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (showAnimatedUpdates) {
+          setShowAnimatedUpdates(false);
+        } else {
+          onClose();
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose, showAnimatedUpdates]);
+
   // Synthesize updates snapshot for this log so the user can re-watch the animation
   const updatesData: ProgressUpdatesData = {
     logType: isMilestone ? "milestone" : "daily",
@@ -104,7 +115,7 @@ export default function LogEvaluationModal({
       <div className="fixed inset-0 bg-black/65 backdrop-blur-md z-[90] flex items-center justify-center p-3.5 sm:p-4">
         <div className="relative bg-card/95 backdrop-blur-2xl rounded-2xl sm:rounded-3xl w-full max-w-lg max-h-[90dvh] overflow-y-auto overscroll-contain p-4 sm:p-6 border border-white/10 dark:border-white/[0.08] shadow-[0_25px_65px_-15px_rgba(0,0,0,0.5),0_0_0_1px_rgba(255,255,255,0.06)] animate-in fade-in zoom-in-95 duration-200">
           <div className="flex justify-between items-center pb-2 mb-2 border-b border-border/40">
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <span className="text-xs font-semibold text-muted-foreground ltr:uppercase ltr:tracking-wider rtl:tracking-normal rtl:normal-case">
               {isArabic ? "حركة التحديثات" : "Updates Animation"}
             </span>
             <button
@@ -125,13 +136,20 @@ export default function LogEvaluationModal({
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[85] flex items-center justify-center p-4">
+    <div
+      className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[85] flex items-center justify-center p-3 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div
-        className="bg-card rounded-[24px] w-full max-w-lg max-h-[90dvh] sm:max-h-[88vh] overflow-hidden flex flex-col border border-border shadow-2xl animate-in zoom-in-95 duration-300"
+        className="bg-card rounded-2xl w-full max-w-lg max-h-[calc(100dvh-1.5rem)] sm:max-h-[88vh] overflow-hidden flex flex-col border border-border/50 shadow-2xl animate-in zoom-in-95 duration-300"
         dir={isArabic ? "rtl" : "ltr"}
       >
         {/* Modal Header */}
-        <div className="p-4 sm:p-5 border-b border-border/70 flex items-center justify-between shrink-0 bg-muted/20">
+        <div className="p-4 sm:p-5 border-b border-border/50 flex items-center justify-between shrink-0 bg-muted/20">
           <div className="flex items-center gap-2.5 min-w-0">
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
@@ -161,7 +179,7 @@ export default function LogEvaluationModal({
 
           <button
             onClick={onClose}
-            className="p-2 hover:bg-muted/70 rounded-xl text-muted-foreground transition-colors shrink-0"
+            className="p-2 hover:bg-muted/70 rounded-lg text-muted-foreground transition-all shrink-0 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             <X className="w-5 h-5" />
           </button>
@@ -193,7 +211,7 @@ export default function LogEvaluationModal({
 
           {/* User Input Section */}
           <div className="space-y-1.5">
-            <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+            <span className="text-xs font-bold text-muted-foreground ltr:uppercase ltr:tracking-wider rtl:tracking-normal rtl:normal-case">
               {isArabic ? "ما قمت بتسجيله:" : "What you logged:"}
             </span>
             <div
@@ -208,7 +226,7 @@ export default function LogEvaluationModal({
           {/* AI Coach Feedback Section */}
           {log.ai_feedback && (
             <div className="space-y-1.5">
-              <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+              <span className="text-xs font-bold text-muted-foreground ltr:uppercase ltr:tracking-wider rtl:tracking-normal rtl:normal-case flex items-center gap-1">
                 <MessageSquare className="w-3.5 h-3.5 text-primary" />
                 <span>{isArabic ? "تقييم المدرب الذكي:" : "AI Coach Feedback:"}</span>
               </span>
@@ -225,6 +243,7 @@ export default function LogEvaluationModal({
           {/* Milestone Image if attached */}
           {milestone?.imageUrl && (
             <div className="rounded-2xl overflow-hidden border border-amber-500/25 shadow-sm">
+              {/* eslint-disable-next-line @next/next/no-img-element -- Dynamic milestone user attachment URL */}
               <img
                 src={milestone.imageUrl}
                 alt={milestone.name || "Milestone"}
@@ -235,11 +254,11 @@ export default function LogEvaluationModal({
         </div>
 
         {/* Modal Footer Actions */}
-        <div className="p-3.5 sm:p-4 border-t border-border bg-muted/10 shrink-0 flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5">
+        <div className="p-3.5 sm:p-4 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:pb-4 border-t border-border/70 bg-card/95 backdrop-blur-xs shrink-0 flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5">
           <button
             type="button"
             onClick={() => setShowAnimatedUpdates(true)}
-            className="flex-1 py-3 px-4 rounded-xl bg-primary/10 hover:bg-primary/15 text-primary font-bold text-sm transition-all flex items-center justify-center gap-2 border border-primary/20 active:scale-95 cursor-pointer"
+            className="flex-1 py-3 px-4 rounded-xl bg-primary/10 hover:bg-primary/15 text-primary font-bold text-sm transition-all flex items-center justify-center gap-2 border border-primary/20 active:scale-95 touch-manipulation cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             <Sparkles className="w-4 h-4" />
             <span>{isArabic ? "مشاهدة التحديثات والأنيميشن" : "Watch Animated Updates"}</span>
@@ -248,7 +267,7 @@ export default function LogEvaluationModal({
           <button
             type="button"
             onClick={onClose}
-            className="py-3 px-5 rounded-xl bg-muted hover:bg-muted/80 text-foreground font-bold text-sm transition-all border border-border active:scale-95 cursor-pointer"
+            className="py-3 px-5 rounded-xl bg-muted hover:bg-muted/80 text-foreground font-bold text-sm transition-all border border-border/50 active:scale-95 touch-manipulation cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
           >
             {isArabic ? "إغلاق" : "Close"}
           </button>

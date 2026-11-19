@@ -129,7 +129,7 @@ export default function TaskSkipPopover({
         className="w-64 max-w-[calc(100vw-1.5rem)] p-3"
         dir={isArabic ? "rtl" : "ltr"}
       >
-        <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-muted-foreground/75">
+        <p className="mb-2 text-[11px] font-bold ltr:uppercase ltr:tracking-wider rtl:tracking-normal rtl:normal-case text-muted-foreground/75">
           {isArabic ? "ليش ما صارت؟" : "Why didn't it happen?"}
         </p>
 

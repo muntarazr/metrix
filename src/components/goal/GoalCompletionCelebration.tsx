@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import ConfettiBoom from 'react-confetti-boom';
 import { Trophy, Star, Sparkles } from 'lucide-react';
 import { type Language } from '@/lib/translations';
@@ -16,15 +16,23 @@ export default function GoalCompletionCelebration({ goalTitle, language = 'ar', 
     const [visible, setVisible] = useState(true);
     const [showConfetti, setShowConfetti] = useState(false);
 
+    const handleClose = useCallback(() => {
+        setVisible(false);
+        setTimeout(onClose, 350);
+    }, [onClose]);
+
     useEffect(() => {
         const t = setTimeout(() => setShowConfetti(true), 100);
         return () => clearTimeout(t);
     }, []);
 
-    const handleClose = () => {
-        setVisible(false);
-        setTimeout(onClose, 350);
-    };
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') handleClose();
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [handleClose]);
 
     if (!visible) return null;
 
@@ -58,7 +66,7 @@ export default function GoalCompletionCelebration({ goalTitle, language = 'ar', 
 
             {/* Card */}
             <div
-                className="relative z-10 bg-card border border-border rounded-3xl w-full max-w-sm max-h-[85dvh] flex flex-col overflow-hidden shadow-2xl"
+                className="relative z-10 bg-card border border-border rounded-3xl w-full max-w-sm sm:max-w-md max-h-[85dvh] flex flex-col overflow-hidden shadow-2xl"
                 style={{ animation: 'celebrationPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) both' }}
                 onClick={(e) => e.stopPropagation()}
             >
@@ -66,11 +74,11 @@ export default function GoalCompletionCelebration({ goalTitle, language = 'ar', 
                 <div className="bg-gradient-to-br from-primary/20 via-primary/20 to-chart-1/20 p-5 sm:p-8 text-center relative overflow-hidden shrink-0">
                     <div className="absolute inset-0 bg-gradient-to-b from-transparent to-card/20" />
 
-                    {/* Stars background */}
-                    <Star className="absolute top-3 left-5 w-4 h-4 text-primary/50 animate-pulse" />
-                    <Star className="absolute top-6 right-8 w-3 h-3 text-chart-1/40 animate-pulse delay-150" />
-                    <Sparkles className="absolute bottom-4 left-8 w-4 h-4 text-primary/50 animate-pulse delay-300" />
-                    <Sparkles className="absolute bottom-3 right-5 w-3 h-3 text-primary/50 animate-pulse delay-100" />
+                    {/* Stars background using logical directional positioning */}
+                    <Star className="absolute top-3 start-5 w-4 h-4 text-primary/50 animate-pulse" />
+                    <Star className="absolute top-6 end-8 w-3 h-3 text-chart-1/40 animate-pulse delay-150" />
+                    <Sparkles className="absolute bottom-4 start-8 w-4 h-4 text-primary/50 animate-pulse delay-300" />
+                    <Sparkles className="absolute bottom-3 end-5 w-3 h-3 text-primary/50 animate-pulse delay-100" />
 
                     <div className="relative z-10">
                         <div
@@ -84,12 +92,12 @@ export default function GoalCompletionCelebration({ goalTitle, language = 'ar', 
                         </div>
 
                         <h2
-                            className="text-2xl font-black text-foreground mb-1"
+                            className="text-2xl font-black text-foreground mb-1 [text-wrap:balance]"
                             dir={isArabic ? 'rtl' : 'ltr'}
                         >
                             {isArabic ? '🎉 هدف مكتمل!' : '🎉 Goal Completed!'}
                         </h2>
-                        <p className="text-sm text-muted-foreground font-medium" dir={isArabic ? 'rtl' : 'ltr'}>
+                        <p className="text-sm text-muted-foreground font-medium [text-wrap:pretty]" dir={isArabic ? 'rtl' : 'ltr'}>
                             {isArabic ? 'أنجزت ما بدأته — هذا ليس صغيراً.' : "You finished what you started — that's no small thing."}
                         </p>
                     </div>
@@ -97,17 +105,17 @@ export default function GoalCompletionCelebration({ goalTitle, language = 'ar', 
 
                 {/* Goal name */}
                 <div className="px-4 sm:px-6 py-4 sm:py-5 text-center overflow-y-auto overscroll-contain min-h-0 flex-1" dir={isArabic ? 'rtl' : 'ltr'}>
-                    <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">
+                    <p className="text-xs font-bold text-muted-foreground ltr:uppercase ltr:tracking-widest rtl:tracking-normal rtl:normal-case mb-2">
                         {isArabic ? 'الهدف' : 'Goal'}
                     </p>
-                    <p className="text-base sm:text-lg font-bold text-foreground leading-snug break-words">{goalTitle}</p>
+                    <p className="text-base sm:text-lg font-bold text-foreground leading-snug break-words [text-wrap:balance]">{goalTitle}</p>
                 </div>
 
                 {/* Footer */}
-                <div className="px-4 sm:px-6 pb-4 sm:pb-6 shrink-0">
+                <div className="px-4 sm:px-6 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] sm:pb-6 shrink-0">
                     <button
                         onClick={handleClose}
-                        className="w-full py-3.5 sm:py-4 rounded-2xl font-bold text-base text-white shadow-lg transition-all hover:opacity-90 active:scale-[0.98]"
+                        className="w-full h-12 min-h-[48px] py-3.5 sm:py-4 rounded-2xl font-bold text-base text-white shadow-lg transition-all hover:opacity-90 active:scale-[0.98] cursor-pointer touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background"
                         style={{ background: 'linear-gradient(135deg, var(--chart-5), var(--primary))' }}
                     >
                         {isArabic ? 'رائع! شكراً' : 'Amazing! Keep Going 🚀'}

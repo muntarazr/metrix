@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   X,
   Trophy,
@@ -76,6 +76,14 @@ export default function EvaluationResultsModal({
   const isArabic = language === "ar";
   const accountabilityCopy = getAccountabilityCopy(language);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
   const performanceTier =
     evaluation.performance_meta?.performance_tier ?? "average";
   const performanceLabel =
@@ -118,10 +126,10 @@ export default function EvaluationResultsModal({
     : [];
   const sectionLabelClass = isArabic
     ? "text-[12px] font-semibold text-muted-foreground"
-    : "text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground";
+    : "text-[11px] font-bold ltr:uppercase ltr:tracking-[0.14em] rtl:tracking-normal rtl:normal-case text-muted-foreground";
   const badgeTextClass = isArabic
     ? "text-[13px] font-semibold"
-    : "text-[11px] font-bold uppercase tracking-[0.18em]";
+    : "text-[11px] font-bold ltr:uppercase ltr:tracking-[0.18em] rtl:tracking-normal rtl:normal-case";
 
   const detailItems = (
     evaluation.subtask_breakdown ||
@@ -169,7 +177,6 @@ export default function EvaluationResultsModal({
       evaluation.session_entries_count > 1) ||
       (evaluation.session_total_points || 0) > evaluation.total_points_awarded,
   );
-  const resultShellClass = isArabic ? "text-right" : "text-left";
   const dayTotalText = `${accountabilityCopy.dayTotal}: ${formatLocalizedNumber(evaluation.session_total_points || evaluation.total_points_awarded, language)} ${t.points}`;
   const checkinsText = `${accountabilityCopy.checkins}: ${formatLocalizedNumber(evaluation.session_entries_count || 1, language)}`;
 
@@ -240,16 +247,24 @@ export default function EvaluationResultsModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[80] flex items-center justify-center p-4">
-      <div className="bg-card rounded-[22px] w-full max-w-md max-h-[88dvh] overflow-hidden animate-in zoom-in-95 duration-300 border border-border shadow-sm flex flex-col">
+    <div
+      className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[80] flex items-center justify-center p-4"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+    >
+      <div
+        className="bg-card rounded-2xl w-full max-w-md max-h-[88dvh] overflow-hidden animate-in zoom-in-95 duration-300 border border-border/50 shadow-lg flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div
-          className={`p-4 sm:p-6 space-y-4 overflow-y-auto overscroll-contain scrollbar-thin flex-1 ${resultShellClass}`}
+          className="p-4 sm:p-6 space-y-4 overflow-y-auto overscroll-contain scrollbar-thin flex-1 text-start"
           dir={language === "ar" ? "rtl" : "ltr"}
         >
           {/* Header Hero Section */}
           <div className="flex items-start gap-3">
             <div
-              className={`flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-[18px] border ${performanceStyles.hero}`}
+              className={`flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl border ${performanceStyles.hero}`}
             >
               <HeroIcon className="h-7 w-7" />
             </div>
@@ -304,7 +319,7 @@ export default function EvaluationResultsModal({
 
           {/* Coach Message Summary */}
           <div
-            className={`rounded-[18px] border px-4 py-4 ${performanceStyles.summary}`}
+            className={`rounded-xl border border-border/50 px-4 py-4 ${performanceStyles.summary}`}
           >
             <div className="space-y-1.5">
               {messageLines.map((line, index) => (
@@ -323,7 +338,7 @@ export default function EvaluationResultsModal({
 
           {/* Milestone Image Prompt & Upload Card */}
           {pendingMilestoneImage && (
-            <div className="rounded-[18px] border border-primary/25 bg-primary/12 p-4 text-primary">
+            <div className="rounded-xl border border-primary/25 bg-primary/12 p-4 text-primary">
               <div className="flex flex-col sm:flex-row items-start gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary/8 text-primary">
                   <ImageIcon className="h-5 w-5" />
@@ -401,7 +416,7 @@ export default function EvaluationResultsModal({
 
           {/* Comparison Message Card */}
           {evaluation.comparison_message && (
-            <div className="rounded-[18px] border border-border bg-muted/12 px-4 py-3.5">
+            <div className="rounded-xl border border-border/50 bg-muted/20 px-4 py-3.5">
               <p className={sectionLabelClass}>
                 {accountabilityCopy.comparison}
               </p>
@@ -425,7 +440,7 @@ export default function EvaluationResultsModal({
 
           {/* Warning Message Card */}
           {evaluation.warning_message && (
-            <div className="rounded-[18px] border border-destructive/25 bg-destructive/12 px-4 py-3.5 text-destructive">
+            <div className="rounded-xl border border-destructive/25 bg-destructive/12 px-4 py-3.5 text-destructive">
               <p className={sectionLabelClass}>
                 {accountabilityCopy.warning}
               </p>
@@ -453,11 +468,11 @@ export default function EvaluationResultsModal({
               open={showTaskDetails}
               onOpenChange={setShowTaskDetails}
             >
-              <div className="rounded-[18px] border border-border bg-muted/12">
+              <div className="rounded-xl border border-border/50 bg-muted/20">
                 <CollapsibleTrigger asChild>
                   <button
                     type="button"
-                    className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-start transition-colors hover:bg-muted/20 cursor-pointer"
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-start transition-colors hover:bg-muted/30 cursor-pointer"
                     aria-expanded={showTaskDetails}
                   >
                     <div className="min-w-0">
@@ -497,12 +512,12 @@ export default function EvaluationResultsModal({
                 </CollapsibleTrigger>
 
                 <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down">
-                  <div className="border-t border-border px-3 pb-3 pt-2">
+                  <div className="border-t border-border/50 px-3 pb-3 pt-2">
                     <div className="max-h-60 space-y-2 overflow-y-auto pe-1">
                       {detailItems.map((item) => (
                         <div
                           key={item.key}
-                          className="flex items-center gap-3 rounded-[16px] border border-border bg-background px-3 py-2.5"
+                          className="flex items-center gap-3 rounded-lg border border-border/50 bg-background px-3 py-2.5 shadow-2xs"
                         >
                           <div className="min-w-0 flex-1">
                             <p
@@ -553,7 +568,7 @@ export default function EvaluationResultsModal({
                       ))}
 
                       {evaluation.bonus && evaluation.bonus.points > 0 && (
-                        <div className="flex items-center gap-3 rounded-[16px] border border-foreground/15 bg-foreground/12 px-3 py-2.5 text-foreground/75">
+                        <div className="flex items-center gap-3 rounded-lg border border-foreground/15 bg-foreground/12 px-3 py-2.5 text-foreground/75 shadow-2xs">
                           <div className="min-w-0 flex-1">
                             <p
                               className={cn(
@@ -586,27 +601,33 @@ export default function EvaluationResultsModal({
               </div>
             </Collapsible>
           )}
+        </div>
 
+        {/* Sticky Action Footer */}
+        <div
+          className="shrink-0 p-3 sm:p-4 border-t border-border/70 bg-card/95 backdrop-blur-xs pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+          dir={language === "ar" ? "rtl" : "ltr"}
+        >
           <button
             onClick={onNext}
-            className="w-full py-3.5 bg-primary text-primary-foreground rounded-[18px] font-bold text-base hover:opacity-90 transition-all shadow-none flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full h-11 sm:h-12 bg-primary text-primary-foreground rounded-xl font-bold text-sm sm:text-base hover:opacity-90 active:scale-[0.98] transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <span>{t.nextStep || (isArabic ? "التالي" : "Next")}</span>
             <span className="text-xs opacity-75">({t.continueJourney})</span>
           </button>
-
-          {showCelebration && (
-            <GoalCompletionCelebration
-              goalTitle={goal.title}
-              language={language}
-              onClose={() => {
-                setShowCelebration(false);
-                onSuccess();
-                onClose();
-              }}
-            />
-          )}
         </div>
+
+        {showCelebration && (
+          <GoalCompletionCelebration
+            goalTitle={goal.title}
+            language={language}
+            onClose={() => {
+              setShowCelebration(false);
+              onSuccess();
+              onClose();
+            }}
+          />
+        )}
       </div>
     </div>
   );

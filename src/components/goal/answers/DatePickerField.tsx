@@ -25,8 +25,7 @@ export function DatePickerField({ value, onChange, language = 'ar', disabled }: 
                         variant="outline"
                         disabled={disabled}
                         className={cn(
-                            'flex-1 min-w-0 font-normal gap-2 h-9',
-                            isAr ? 'justify-end text-right flex-row-reverse' : 'justify-start text-left',
+                            'flex-1 min-w-0 font-normal gap-2 h-9 justify-start text-start',
                             !value && 'text-muted-foreground',
                         )}
                     >

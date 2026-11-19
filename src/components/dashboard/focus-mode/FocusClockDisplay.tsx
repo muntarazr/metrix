@@ -109,20 +109,30 @@ export function FocusClockDisplay({
         <div className="flex items-center justify-center gap-1 sm:gap-3 flex-nowrap whitespace-nowrap max-w-full">
           {/* Hours Column (0 to 12 hours) */}
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => {
               setHoursInput(String(hours));
               setIsEditingHours(true);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setHoursInput(String(hours));
+                setIsEditingHours(true);
+              }
             }}
             onWheel={(e) => {
               e.preventDefault();
               handleIncrementHours(e.deltaY < 0 ? 1 : -1);
             }}
-            className="relative flex items-center justify-center cursor-pointer select-none"
+            className="relative flex items-center justify-center cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-lg"
             title={
               isArabic
                 ? `انقر لكتابة الساعات (0-${MAX_HOURS})، أو مرّر بعجلة الفأرة`
                 : `Click to type hours (0-${MAX_HOURS}), or scroll with mouse wheel`
             }
+            aria-label={isArabic ? "تعديل الساعات" : "Edit hours"}
           >
             {isEditingHours ? (
               <input
@@ -186,20 +196,30 @@ export function FocusClockDisplay({
 
           {/* Minutes Column (0 to 59 minutes) */}
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => {
               setMinutesInput(String(minutes));
               setIsEditingMinutes(true);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setMinutesInput(String(minutes));
+                setIsEditingMinutes(true);
+              }
             }}
             onWheel={(e) => {
               e.preventDefault();
               handleIncrementMinutes(e.deltaY < 0 ? 5 : -5);
             }}
-            className="relative flex items-center justify-center cursor-pointer select-none"
+            className="relative flex items-center justify-center cursor-pointer select-none outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded-lg"
             title={
               isArabic
                 ? "انقر لكتابة الدقائق (0-59)، أو مرّر بعجلة الفأرة"
                 : "Click to type minutes (0-59), or scroll with mouse wheel"
             }
+            aria-label={isArabic ? "تعديل الدقائق" : "Edit minutes"}
           >
             {isEditingMinutes ? (
               <input

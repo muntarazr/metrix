@@ -134,16 +134,16 @@ export default function ManualGoalCreatorPage({
 
     return (
         <div
-            className="w-full max-w-2xl mx-auto px-1 min-[380px]:px-3 sm:px-6 py-2 sm:py-6 space-y-4 sm:space-y-5 pb-6 sm:pb-24 animate-in fade-in duration-200"
+            className="w-full max-w-2xl lg:max-w-3xl xl:max-w-4xl mx-auto px-1 min-[380px]:px-3 sm:px-6 py-2 sm:py-6 space-y-4 sm:space-y-5 pb-6 sm:pb-24 animate-in fade-in duration-200"
             dir={isArabic ? 'rtl' : 'ltr'}
         >
             {/* Top Navigation & Draft Restore Banner */}
-            <div className="flex items-center justify-between gap-3 pb-2 border-b border-border/60">
+            <div className="flex items-center justify-between gap-3 pb-2 border-b border-border/50">
                 <button
                     type="button"
                     onClick={onCancel}
                     disabled={saving}
-                    className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors p-1.5 rounded-lg hover:bg-muted/40 cursor-pointer"
+                    className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-muted-foreground hover:text-foreground transition-all p-1.5 rounded-lg hover:bg-muted/40 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 >
                     {isArabic ? <ArrowRight className="w-4 h-4" /> : <ArrowLeft className="w-4 h-4" />}
                     <span>{isArabic ? 'إلغاء والعودة' : 'Cancel & Back'}</span>
@@ -153,7 +153,7 @@ export default function ManualGoalCreatorPage({
                     <button
                         type="button"
                         onClick={handleResetDraft}
-                        className="inline-flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground hover:text-destructive p-1 rounded-md transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground hover:text-destructive p-1 rounded-md transition-all cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2"
                         title={isArabic ? 'مسح المسودة المحفوظة والبدء من جديد' : 'Clear draft & start over'}
                     >
                         <RotateCcw className="w-3 h-3" />
@@ -178,7 +178,7 @@ export default function ManualGoalCreatorPage({
                                     }
                                 }}
                                 className={cn(
-                                    "flex items-center gap-2 p-2 rounded-xl transition-all text-start cursor-pointer",
+                                    "flex items-center gap-2 p-2 rounded-xl transition-all text-start cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
                                     isActive
                                         ? "flex-[2] min-[420px]:flex-1 bg-primary/10 border border-primary/30"
                                         : "flex-1 justify-center min-[420px]:justify-start",

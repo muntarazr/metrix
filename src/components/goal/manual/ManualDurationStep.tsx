@@ -52,7 +52,7 @@ export default function ManualDurationStep({
                 </p>
             </div>
 
-            <div className={cn(PANEL_SURFACE, "rounded-2xl border border-border/70 p-4 sm:p-5 space-y-4 shadow-xs")}>
+            <div className={cn(PANEL_SURFACE, "rounded-xl border border-border/50 p-4 sm:p-5 space-y-4 shadow-xs")}>
                 {/* Duration Presets & Input */}
                 <div className="space-y-2.5">
                     <div className="flex items-center justify-between">

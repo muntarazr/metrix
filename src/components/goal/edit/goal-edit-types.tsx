@@ -118,6 +118,7 @@ export function DatePopoverField({
   minDate,
 }: DatePopoverFieldProps) {
   const minimumDate = minDate ? dateInputToDate(minDate) : undefined;
+  const IconComponent = Icon || Calendar;
 
   return (
     <div className="space-y-1">
@@ -134,12 +135,11 @@ export function DatePopoverField({
             type="button"
             variant="outline"
             className={cn(
-              'h-10 w-full rounded-xl border border-border/70 bg-muted/20 px-3 font-normal shadow-xs hover:border-primary/40 hover:bg-muted/30 focus-visible:bg-background transition-all',
-              isArabic ? 'justify-end text-right' : 'justify-start text-left',
+              'h-10 w-full rounded-xl border border-border/70 bg-muted/20 px-3 font-normal shadow-xs hover:border-primary/40 hover:bg-muted/30 focus-visible:bg-background transition-all justify-start text-start',
               !value && 'text-muted-foreground',
             )}
           >
-            <Calendar className="size-3.5 shrink-0 text-muted-foreground mr-1.5 rtl:mr-0 rtl:ml-1.5" />
+            <IconComponent className="size-3.5 shrink-0 text-muted-foreground me-1.5" />
             <span className="truncate text-xs font-medium">
               {value ? format(dateInputToDate(value), 'PPP', { locale }) : placeholder}
             </span>

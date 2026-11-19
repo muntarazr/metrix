@@ -94,7 +94,7 @@ export default function GoalEditDialog({
             </DialogDescription>
 
             {/* Mode Switcher Tabs */}
-            <div className="inline-flex shrink-0 rounded-lg bg-muted/50 p-1 border border-border/40">
+            <div className="inline-flex shrink-0 rounded-xl bg-muted/60 p-0.5 sm:p-1 border border-border/50 shadow-xs select-none">
               <button
                 type="button"
                 onClick={() => {
@@ -102,10 +102,10 @@ export default function GoalEditDialog({
                   setErrorMessage(null);
                 }}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-all cursor-pointer font-medium",
+                  "flex items-center gap-1.5 rounded-lg px-2.5 py-1 sm:py-1.5 text-xs transition-all duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background active:scale-[0.98]",
                   activeTab === 'manual'
-                    ? "bg-background text-foreground shadow-xs font-semibold"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-card text-foreground font-semibold shadow-xs border border-border/50"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/30 font-medium border border-transparent"
                 )}
               >
                 <Edit3 className="size-3" />
@@ -118,10 +118,10 @@ export default function GoalEditDialog({
                   setErrorMessage(null);
                 }}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs transition-all cursor-pointer font-medium",
+                  "flex items-center gap-1.5 rounded-lg px-2.5 py-1 sm:py-1.5 text-xs transition-all duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background active:scale-[0.98]",
                   activeTab === 'ai'
-                    ? "bg-primary text-primary-foreground shadow-xs font-semibold"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "bg-card text-foreground font-semibold shadow-xs border border-border/50"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/30 font-medium border border-transparent"
                 )}
               >
                 <Sparkles className="size-3" />
@@ -198,10 +198,7 @@ export default function GoalEditDialog({
 
         {/* Dialog Footer */}
         <DialogFooter
-          className={cn(
-            'shrink-0 border-t border-border/50 px-4 sm:px-5 py-2.5 sm:py-3 pb-[calc(0.625rem+env(safe-area-inset-bottom))] sm:pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex flex-row items-center justify-end gap-2',
-            isArabic && 'sm:flex-row-reverse sm:space-x-reverse',
-          )}
+          className="shrink-0 border-t border-border/70 bg-card/95 backdrop-blur-xs px-4 sm:px-5 py-2.5 sm:py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex flex-row items-center justify-end gap-2"
         >
           <Button
             type="button"
@@ -218,7 +215,7 @@ export default function GoalEditDialog({
             disabled={isSaving || isAiProcessing}
             className="h-9.5 flex-1 sm:flex-initial sm:w-auto rounded-xl font-semibold text-xs sm:text-sm bg-primary text-primary-foreground hover:bg-primary/90 shadow-xs cursor-pointer"
           >
-            {isSaving && <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin shrink-0 rtl:mr-0 rtl:ml-2" />}
+            {isSaving && <Loader2 className="me-2 h-3.5 w-3.5 animate-spin shrink-0" />}
             {t.saveChanges}
           </Button>
         </DialogFooter>

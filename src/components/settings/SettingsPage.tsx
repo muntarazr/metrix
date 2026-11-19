@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { User as UserIcon, Sliders } from 'lucide-react';
-import { translations, type Language } from '@/lib/translations';
+import type { Language } from '@/lib/translations';
 import { cn } from '@/lib/utils';
 import { WELL_SURFACE } from '@/lib/surfaces';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -23,11 +24,9 @@ export default function SettingsPage({
     setLanguage,
     goals,
     onProfileUpdated,
-    onGoalsDeleted,
     onSelectGoal,
-    onNavigateToCreate,
 }: SettingsPageProps) {
-    const t = translations[language];
+    const router = useRouter();
     const isArabic = language === 'ar';
 
     const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
@@ -65,7 +64,12 @@ export default function SettingsPage({
     useEffect(() => {
         if (typeof window === 'undefined') return;
         const savedTheme = localStorage.getItem('theme') as 'light' | 'dark' | null;
-        if (savedTheme) setTheme(savedTheme);
+        if (savedTheme) {
+            setTheme(savedTheme);
+        } else {
+            const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            setTheme(systemPrefersDark ? 'dark' : 'light');
+        }
     }, []);
 
     const handleThemeChange = (newTheme: 'light' | 'dark') => {
@@ -88,7 +92,7 @@ export default function SettingsPage({
     const handleSignOut = async () => {
         setSigningOut(true);
         await supabase.auth.signOut();
-        window.location.href = '/login';
+        router.replace('/login');
     };
 
     const handleExportGoal = async (goalItem: Goal) => {
@@ -117,7 +121,7 @@ export default function SettingsPage({
 
     return (
         <div
-            className="w-full max-w-4xl lg:max-w-[1041px] mx-auto flex-1 flex flex-col gap-4"
+            className="w-full max-w-4xl lg:max-w-5xl 2xl:max-w-6xl mx-auto flex-1 flex flex-col gap-2 sm:gap-2.5"
             dir={isArabic ? 'rtl' : 'ltr'}
         >
             <MatrixManifestoDialog
@@ -126,18 +130,18 @@ export default function SettingsPage({
                 language={language}
             />
 
-            <div className={cn(WELL_SURFACE, "p-3 sm:p-4 rounded-2xl sm:rounded-[22px] flex-1 flex flex-col min-h-0")}>
+            <div className={cn(WELL_SURFACE, "p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl flex-1 flex flex-col min-h-0")}>
                 {/* Tabs Bar Header */}
-                <div className="flex items-center gap-2 mb-3">
-                    <div className="flex flex-1 gap-1 p-1 rounded-xl bg-muted/60 border border-border/70 h-11">
+                <div className="flex items-center gap-1.5 sm:gap-2 mb-2 sm:mb-2.5">
+                    <div className="flex flex-1 gap-1 p-0.5 sm:p-1 rounded-xl bg-muted/60 border border-border/50 h-9 min-[360px]:h-10 sm:h-10 shadow-xs select-none">
                         <button
                             type="button"
                             onClick={() => setActiveTab('profile')}
                             className={cn(
-                                "flex flex-1 min-w-0 items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer touch-manipulation",
+                                "flex flex-1 min-w-0 items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer touch-manipulation select-none outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background active:scale-[0.98]",
                                 activeTab === 'profile'
-                                    ? "bg-card text-foreground shadow-sm ring-1 ring-border/45"
-                                    : "text-muted-foreground hover:text-foreground hover:bg-muted/20"
+                                    ? "bg-card text-foreground font-semibold shadow-xs border border-border/50"
+                                    : "text-muted-foreground hover:text-foreground hover:bg-muted/30 font-medium border border-transparent"
                             )}
                         >
                             <UserIcon className="w-4 h-4 opacity-80 shrink-0" />
@@ -147,10 +151,10 @@ export default function SettingsPage({
                             type="button"
                             onClick={() => setActiveTab('general')}
                             className={cn(
-                                "flex flex-1 min-w-0 items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 cursor-pointer touch-manipulation",
+                                "flex flex-1 min-w-0 items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-150 cursor-pointer touch-manipulation select-none outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background active:scale-[0.98]",
                                 activeTab === 'general'
-                                    ? "bg-card text-foreground shadow-sm ring-1 ring-border/45"
-                                    : "text-muted-foreground hover:text-foreground hover:bg-muted/20"
+                                    ? "bg-card text-foreground font-semibold shadow-xs border border-border/50"
+                                    : "text-muted-foreground hover:text-foreground hover:bg-muted/30 font-medium border border-transparent"
                             )}
                         >
                             <Sliders className="w-4 h-4 opacity-80 shrink-0" />

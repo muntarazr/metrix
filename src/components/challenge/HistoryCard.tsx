@@ -44,10 +44,10 @@ export function HistoryCard({ history, historyLoading, locale, ui, t, embedded =
         <button
           type="button"
           onClick={() => setCollapsed((prev) => !prev)}
-          className="flex w-full items-start justify-between gap-3 text-start"
+          className="flex w-full items-center justify-between gap-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background rounded-xl cursor-pointer touch-manipulation select-none active:scale-[0.99] transition-all"
         >
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-muted/60 text-muted-foreground border border-border/70">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-muted/60 text-muted-foreground border border-border/50 shadow-xs">
               <History className="h-4 w-4" />
             </div>
             <div className="min-w-0 flex-1">
@@ -76,10 +76,10 @@ export function HistoryCard({ history, historyLoading, locale, ui, t, embedded =
         <button
           type="button"
           onClick={() => setCollapsed((prev) => !prev)}
-          className="flex w-full items-start justify-between gap-3 text-start"
+          className="flex w-full items-center justify-between gap-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background rounded-xl cursor-pointer touch-manipulation select-none active:scale-[0.99] transition-all"
         >
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-muted/60 text-muted-foreground border border-border/70">
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-muted/60 text-muted-foreground border border-border/50 shadow-xs">
               <History className="h-4 w-4" />
             </div>
             <div>
@@ -106,14 +106,14 @@ export function HistoryCard({ history, historyLoading, locale, ui, t, embedded =
       <button
         type="button"
         onClick={() => setCollapsed((prev) => !prev)}
-        className="flex w-full items-start justify-between gap-3 text-start"
+        className="flex w-full items-center justify-between gap-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background rounded-xl cursor-pointer touch-manipulation select-none active:scale-[0.99] transition-all"
       >
-        <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-muted/60 text-muted-foreground ring-1 ring-border/45">
+        <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+          <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-muted/60 text-muted-foreground border border-border/50 shadow-xs">
             <History className="h-4 w-4" />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-base font-black text-foreground">{ui.historyTitle}</div>
+            <div className="text-sm font-bold tracking-tight text-foreground">{ui.historyTitle}</div>
             <div className="text-xs text-muted-foreground">{historyMeta}</div>
           </div>
         </div>

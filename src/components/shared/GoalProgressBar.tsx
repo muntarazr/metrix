@@ -19,9 +19,9 @@ export default function GoalProgressBar({
   targetPoints,
   progress,
   className,
-  labelClassName = 'px-2.5 sm:px-4 text-[10.5px] sm:text-xs',
+  labelClassName = 'px-2.5 sm:px-4 text-xs sm:text-sm font-bold tabular-nums',
   currentClassName,
-  percentClassName = 'text-xs sm:text-sm',
+  percentClassName = 'text-xs sm:text-sm font-bold tabular-nums',
   targetClassName,
   showXpLabel = false,
 }: GoalProgressBarProps) {
@@ -71,13 +71,13 @@ export default function GoalProgressBar({
       >
         <span
           className={cn(
-            'text-foreground/90 tabular-nums flex min-w-0 max-w-[32%] items-center gap-1 font-semibold text-[10.5px] sm:text-xs',
+            'text-foreground/90 tabular-nums flex min-w-0 max-w-[32%] items-center gap-1 font-bold text-xs sm:text-sm',
             currentClassName
           )}
         >
           <span className="truncate">{formatNumberEn(currentPoints)}</span>
           {showXpLabel && (
-            <span className="shrink-0 text-[9px] sm:text-[10px] font-medium opacity-60">XP</span>
+            <span className="shrink-0 text-[10px] sm:text-xs font-semibold opacity-75">XP</span>
           )}
         </span>
         <span
@@ -90,7 +90,7 @@ export default function GoalProgressBar({
         </span>
         <span
           className={cn(
-            'text-foreground/90 tabular-nums flex min-w-0 max-w-[32%] items-center justify-end font-semibold text-[10.5px] sm:text-xs',
+            'text-foreground/90 tabular-nums flex min-w-0 max-w-[32%] items-center justify-end font-bold text-xs sm:text-sm',
             targetClassName
           )}
         >

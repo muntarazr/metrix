@@ -96,15 +96,15 @@ export async function fetchFullGoalExportData(
             .eq('goal_id', goalId);
 
         if (rawParticipants && Array.isArray(rawParticipants)) {
-            challenges = rawParticipants.map((cp: any) => ({
-                id: cp.id,
-                challenge_id: cp.challenge_id,
-                role: cp.role,
-                joined_at: cp.joined_at,
+            challenges = rawParticipants.map((cp: Record<string, unknown>) => ({
+                id: cp.id as string,
+                challenge_id: cp.challenge_id as string,
+                role: cp.role as string,
+                joined_at: cp.joined_at as string,
                 room: cp.challenge_rooms ? {
-                    invite_code: cp.challenge_rooms.invite_code,
-                    created_at: cp.challenge_rooms.created_at,
-                    ended_at: cp.challenge_rooms.ended_at,
+                    invite_code: (cp.challenge_rooms as { invite_code: string; created_at: string; ended_at?: string | null }).invite_code,
+                    created_at: (cp.challenge_rooms as { invite_code: string; created_at: string; ended_at?: string | null }).created_at,
+                    ended_at: (cp.challenge_rooms as { invite_code: string; created_at: string; ended_at?: string | null }).ended_at,
                 } : null,
             }));
         }

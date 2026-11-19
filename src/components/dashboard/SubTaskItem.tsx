@@ -14,6 +14,7 @@ import {
   Trash2,
   GripVertical,
   CalendarDays,
+  Smile,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -28,10 +29,13 @@ import {
 import { cn } from "@/lib/utils";
 import type { SubTask } from "@/lib/task-hierarchy";
 import type { EditableTask } from "./TaskEditDialog";
+import type { Translations } from "@/lib/translations";
 import TaskProgressRing from "./TaskProgressRing";
 import TaskScheduleDaysPicker from "./TaskScheduleDaysPicker";
 import { getGoalIcon } from "@/components/goal/IconPicker";
 import FullEmojiPicker from "@/components/shared/FullEmojiPicker";
+import confetti from "canvas-confetti";
+import type { TaskColorKey } from "@/lib/task-colors";
 
 export interface TaskProgressInfo {
   points: number;
@@ -48,7 +52,7 @@ export interface SubTaskItemProps {
   mainId: string;
   mainDescription: string;
   isArabic: boolean;
-  t: any;
+  t: Translations;
   animatingId: string | null;
   editingTaskId: string | null;
   editingText: string;
@@ -80,11 +84,9 @@ export interface SubTaskItemProps {
     timeRequiredMinutes?: number | null;
     impactWeight?: number;
   }) => void;
-  onStartEditingTask: (taskId: string, description: string) => void;
   onCancelEditingTask: () => void;
   onRenameTask: (taskId: string) => void;
   onSetEditingText: (text: string) => void;
-  onToggleCheckin: (taskId: string, frequency: string) => void;
   onUpdateTaskWeight: (taskId: string, weight: number) => void;
   onOpenTaskEditor: (task: EditableTask) => void;
   setCriteriaDialogTask: React.Dispatch<
@@ -103,6 +105,7 @@ export interface SubTaskItemProps {
   >;
   onUpdateTaskScheduleDays?: (taskId: string, days: number[] | null) => Promise<void> | void;
   onUpdateTaskIcon?: (taskId: string, icon: string) => void;
+  onToggleCheckin?: (taskId: string, frequency: string) => void;
 }
 
 export function SubTaskItem({
@@ -123,17 +126,16 @@ export function SubTaskItem({
   startLongPress,
   cancelLongPress,
   onOpenFocusMode,
-  onStartEditingTask,
   onCancelEditingTask,
   onRenameTask,
   onSetEditingText,
-  onToggleCheckin,
   onUpdateTaskWeight,
   onOpenTaskEditor,
   setCriteriaDialogTask,
   setTaskToDelete,
   onUpdateTaskScheduleDays,
   onUpdateTaskIcon,
+  onToggleCheckin,
 }: SubTaskItemProps) {
   const checked = isChecked(sub.id, sub.frequency);
   const subProg = getTaskProgress
@@ -145,6 +147,12 @@ export function SubTaskItem({
         isCompleted: checked,
         status: checked ? ("done" as const) : ("idle" as const),
       };
+
+  const subRingIcon = sub.icon ? (
+    <span className="flex items-center justify-center select-none leading-none text-[11px] sm:text-xs [&_svg]:w-3 [&_svg]:h-3">
+      {getGoalIcon(sub.icon)}
+    </span>
+  ) : undefined;
 
   return (
     <div
@@ -162,32 +170,67 @@ export function SubTaskItem({
         <GripVertical className="h-3.5 w-3" />
       </SortableItemHandle>
 
-      <FullEmojiPicker
-        value={sub.icon}
-        language={isArabic ? "ar" : "en"}
-        onSelect={(emoji) => onUpdateTaskIcon?.(sub.id, emoji)}
-      >
-        <button
-          type="button"
-          onClick={(e) => e.stopPropagation()}
-          className="cursor-pointer hover:scale-110 active:scale-95 transition-transform"
-          title={isArabic ? "تغيير الأيقونة" : "Change icon"}
-        >
-          <TaskProgressRing
-            progress={subProg.progress}
-            isCompleted={subProg.isCompleted}
-            size={24}
-            strokeWidth={2.5}
-            icon={
-              sub.icon ? (
-                <span className="h-2.5 w-2.5 flex items-center justify-center text-foreground">
-                  {getGoalIcon(sub.icon)}
-                </span>
-              ) : undefined
+      {/* Primary Completion Button (TaskProgressRing with Interactive Checkbox Affordance) */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          if (onToggleCheckin) {
+            onToggleCheckin(sub.id, sub.frequency);
+            if (!subProg.isCompleted && typeof window !== "undefined") {
+              try {
+                confetti({
+                  particleCount: 16,
+                  spread: 45,
+                  origin: {
+                    x: e.clientX / window.innerWidth,
+                    y: e.clientY / window.innerHeight,
+                  },
+                  colors: ["#10b981", "#6366f1", "#f59e0b", "#3b82f6"],
+                  disableForReducedMotion: true,
+                  scalar: 0.7,
+                });
+              } catch {
+                // Ignore if confetti not supported
+              }
+              if ("vibrate" in navigator) {
+                try {
+                  navigator.vibrate(35);
+                } catch {
+                  // Ignore vibration errors
+                }
+              }
             }
-          />
-        </button>
-      </FullEmojiPicker>
+          }
+        }}
+        className={cn(
+          "group/check relative shrink-0 cursor-pointer rounded-full p-0.5 transition-transform active:scale-85 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ring-offset-background",
+          subProg.isCompleted ? "opacity-90 hover:opacity-100" : "hover:scale-110",
+        )}
+        title={
+          isArabic
+            ? subProg.isCompleted
+              ? "إلغاء إنجاز المهمة"
+              : "إتمام المهمة الآن"
+            : subProg.isCompleted
+              ? "Mark incomplete"
+              : "Complete task now"
+        }
+        aria-label={
+          isArabic
+            ? `${sub.task_description}: ${subProg.isCompleted ? "مكتملة، انقر للإلغاء" : "غير مكتملة، انقر للإتمام"}`
+            : `${sub.task_description}: ${subProg.isCompleted ? "Completed, click to undo" : "Not completed, click to complete"}`
+        }
+        aria-pressed={subProg.isCompleted}
+      >
+        <TaskProgressRing
+          progress={subProg.progress}
+          isCompleted={subProg.isCompleted}
+          size={24}
+          strokeWidth={2.5}
+          icon={subRingIcon}
+        />
+      </button>
 
       <div className="min-w-0 flex-1">
         {editingTaskId === sub.id ? (
@@ -223,6 +266,9 @@ export function SubTaskItem({
           </div>
         ) : (
           <div
+            role="button"
+            tabIndex={0}
+            aria-label={isArabic ? `مهمة: ${sub.task_description}` : `Task: ${sub.task_description}`}
             onMouseDown={() =>
               startLongPress({
                 id: sub.id,
@@ -249,7 +295,21 @@ export function SubTaskItem({
             }
             onTouchEnd={cancelLongPress}
             onTouchCancel={cancelLongPress}
-            className="flex min-w-0 items-center gap-2 cursor-pointer select-none"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onOpenFocusMode({
+                  id: sub.id,
+                  description: sub.task_description,
+                  criteria: sub.completion_criteria || undefined,
+                  frequency: sub.frequency,
+                  parentTitle: mainDescription,
+                  timeRequiredMinutes: sub.time_required_minutes,
+                  impactWeight: sub.impact_weight,
+                });
+              }
+            }}
+            className="flex min-w-0 items-center gap-2 cursor-pointer select-none outline-none focus-visible:ring-1 focus-visible:ring-primary/40 rounded-md"
           >
             <span
               className={cn(
@@ -276,8 +336,9 @@ export function SubTaskItem({
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="inline-flex h-8 w-8 sm:h-6.5 sm:w-6.5 items-center justify-center rounded-lg border border-border/70 bg-card text-muted-foreground transition-all duration-150 hover:text-foreground hover:bg-muted/60 active:scale-95 shadow-xs touch-manipulation"
+                className="inline-flex h-8 w-8 sm:h-6.5 sm:w-6.5 items-center justify-center rounded-lg border border-border/70 bg-card text-muted-foreground transition-all duration-150 hover:text-foreground hover:bg-muted/60 active:scale-95 shadow-xs touch-manipulation select-none cursor-pointer"
                 title={isArabic ? "المزيد" : "More"}
+                aria-label={isArabic ? "خيارات المهمة" : "Subtask options"}
               >
                 <MoreVertical className="h-3.5 w-3.5" />
               </button>
@@ -387,6 +448,7 @@ export function SubTaskItem({
                     time_required_minutes: sub.time_required_minutes,
                     completion_criteria: sub.completion_criteria,
                     icon: sub.icon,
+                    accent_color: (sub.accent_color as TaskColorKey | null) ?? null,
                   })
                 }
                 className="cursor-pointer"
@@ -396,6 +458,20 @@ export function SubTaskItem({
                   {isArabic ? "تعديل المهمة" : "Edit task"}
                 </span>
               </DropdownMenuItem>
+
+              <FullEmojiPicker
+                value={sub.icon}
+                language={isArabic ? "ar" : "en"}
+                onSelect={(emoji) => onUpdateTaskIcon?.(sub.id, emoji)}
+              >
+                <div
+                  role="menuitem"
+                  className="relative flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-xs outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+                >
+                  <Smile className="h-4 w-4" />
+                  <span>{isArabic ? "تغيير الأيقونة" : "Change icon"}</span>
+                </div>
+              </FullEmojiPicker>
 
               <DropdownMenuSeparator />
 

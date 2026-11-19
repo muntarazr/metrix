@@ -4,6 +4,7 @@ export const ar: Translations = {
     // Settings Page
     settings: 'الإعدادات',
     orbitSettings: 'الإعدادات',
+    orbitHome: 'الرئيسية',
     settingsSubtitle: 'تخصيص تجربة الاستخدام والمظهر والإشعارات',
     generalSettings: 'عام',
     profileSettings: 'الملف الشخصي',
@@ -516,4 +517,14 @@ export const ar: Translations = {
     // Goals Statistics
     goalsStatistics: 'الإحصائيات',
     goalsStatsUnderDevelopment: 'الإحصائيات قيد التطوير',
+    totalGoals: 'إجمالي الأهداف',
+    activeGoals: 'الأهداف النشطة',
+    targetPointsTotal: 'النقاط المستهدفة',
+    todayExecution: 'إنجاز مهام اليوم',
+    todayTasksRatio: 'مهام اليوم المنجزة',
+    avgGoalProgress: 'متوسط تقدّم الأهداف',
+    goalPerformanceMatrix: 'تفاصيل أداء كل هدف',
+    goalPerformanceSubtitle: 'نظرة شاملة على نقاطك ومهامك المتبقية لكل مسار',
+    noActiveTasksToday: 'لا توجد مهام مجدولة لليوم',
+    openGoalDashboard: 'فتح لوحة الهدف',
 };

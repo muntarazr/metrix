@@ -71,7 +71,7 @@ export default function GoalQuestionsStep({
 
         return (
             <div
-                className="w-full max-w-2xl mx-auto my-auto space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-300"
+                className="w-full max-w-2xl lg:max-w-3xl xl:max-w-4xl mx-auto my-2 sm:my-auto space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-300"
                 dir={isArabic ? 'rtl' : 'ltr'}
             >
                 {/* Goal echo */}
@@ -134,7 +134,7 @@ export default function GoalQuestionsStep({
                         type="button"
                         onClick={onCreatePlan}
                         disabled={loading}
-                        className="flex items-center justify-center gap-2 px-5 py-4 rounded-2xl bg-primary text-primary-foreground text-sm font-bold hover:opacity-90 transition-all duration-150 disabled:opacity-50 cursor-pointer active:scale-[0.98]"
+                        className="flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 transition-all duration-150 disabled:opacity-50 cursor-pointer active:scale-[0.98] shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                     >
                         {loading
                             ? <Loader2 className="w-4 h-4 animate-spin" />
@@ -145,7 +145,7 @@ export default function GoalQuestionsStep({
                         type="button"
                         onClick={() => setShowAddition((v) => !v)}
                         disabled={loading}
-                        className="flex items-center justify-center gap-2 px-5 py-4 rounded-2xl border border-border bg-muted/60 text-sm font-bold text-foreground hover:bg-muted hover:border-primary/45 transition-all duration-150 disabled:opacity-50 cursor-pointer active:scale-[0.98]"
+                        className="flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl border border-border/50 bg-muted/60 text-sm font-bold text-foreground hover:bg-muted hover:border-primary/45 transition-all duration-150 disabled:opacity-50 cursor-pointer active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                     >
                         <Plus className="w-4 h-4" />
                         {isArabic ? 'نعم، أريد إضافة تفاصيل' : 'Yes, I want to add details'}
@@ -163,7 +163,7 @@ export default function GoalQuestionsStep({
                             placeholder={isArabic ? 'اكتب إضافتك عن الأدوات أو ظروفك الخاصة...' : 'Type details about your tools or conditions...'}
                             dir={isArabic ? 'rtl' : 'ltr'}
                         />
-                        <div className={cn("flex items-center justify-end gap-3", isArabic ? "flex-row-reverse" : "flex-row")}>
+                        <div className="flex items-center justify-end gap-3">
                             <button
                                 type="button"
                                 onClick={() => {
@@ -194,7 +194,7 @@ export default function GoalQuestionsStep({
 
     return (
         <div
-            className="w-full max-w-2xl mx-auto my-auto space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-300"
+            className="w-full max-w-2xl lg:max-w-3xl xl:max-w-4xl mx-auto my-2 sm:my-auto space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-300"
             dir={isArabic ? 'rtl' : 'ltr'}
         >
             {/* Goal echo */}
@@ -312,7 +312,7 @@ export default function GoalQuestionsStep({
                         type="button"
                         onClick={onSkipToPlan}
                         disabled={loading}
-                        className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl border border-border/80 bg-muted/40 hover:bg-muted text-xs font-semibold text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2.5 rounded-xl border border-border/50 bg-muted/40 hover:bg-muted text-xs font-semibold text-muted-foreground hover:text-foreground transition-all cursor-pointer shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                         title={isArabic ? 'تخطي الأسئلة وبناء الخطة مباشرة بالمعلومات المتاحة' : 'Skip questions and build plan with available info'}
                     >
                         <FastForward className="w-3.5 h-3.5 shrink-0" />
@@ -326,7 +326,7 @@ export default function GoalQuestionsStep({
                         type="button"
                         onClick={onSubmitAnswers}
                         disabled={loading || missingRequired}
-                        className="flex items-center gap-2 px-4 sm:px-6 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-bold disabled:opacity-50 transition-all hover:opacity-90 cursor-pointer shadow-xs active:scale-95"
+                        className="flex items-center gap-2 px-4 sm:px-6 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-bold disabled:opacity-50 transition-all hover:bg-primary/90 cursor-pointer shadow-xs active:scale-95 outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                     >
                         {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                         <span>{isArabic ? 'متابعة' : 'Continue'}</span>

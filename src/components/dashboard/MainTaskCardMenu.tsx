@@ -9,6 +9,7 @@ import {
   ChevronDown,
   SlidersHorizontal,
   Trash2,
+  Palette,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -23,14 +24,17 @@ import {
 import { cn } from "@/lib/utils";
 import type { MainTask } from "@/lib/task-hierarchy";
 import type { EditableTask } from "./TaskEditDialog";
+import type { Translations } from "@/lib/translations";
 import TaskScheduleDaysPicker from "./TaskScheduleDaysPicker";
+import TaskAppearancePicker from "@/components/shared/TaskAppearancePicker";
+import type { TaskColorKey } from "@/lib/task-colors";
 
 export interface MainTaskCardMenuProps {
   main: MainTask;
   mainIdx: number;
   totalMains: number;
   isArabic: boolean;
-  t: any;
+  t: Translations;
   setCriteriaDialogTask: React.Dispatch<
     React.SetStateAction<{
       id: string;
@@ -41,16 +45,16 @@ export interface MainTaskCardMenuProps {
   >;
   onUpdateTaskScheduleDays?: (taskId: string, days: number[] | null) => Promise<void> | void;
   onMoveMain: (mainId: string, direction: "up" | "down") => void;
-  onStartEditingTask: (taskId: string, description: string) => void;
   onOpenTaskEditor: (task: EditableTask) => void;
   onUpdateTaskWeight: (taskId: string, weight: number) => void;
-  onUpdateTaskIcon?: (taskId: string, icon: string) => void;
   setTaskToDelete: React.Dispatch<
     React.SetStateAction<{
       id: string;
       description: string;
     } | null>
   >;
+  onUpdateTaskIcon?: (taskId: string, icon: string) => void;
+  onUpdateTaskColor?: (taskId: string, color: TaskColorKey | null) => void;
 }
 
 export function MainTaskCardMenu({
@@ -62,19 +66,20 @@ export function MainTaskCardMenu({
   setCriteriaDialogTask,
   onUpdateTaskScheduleDays,
   onMoveMain,
-  onStartEditingTask,
   onOpenTaskEditor,
   onUpdateTaskWeight,
-  onUpdateTaskIcon,
   setTaskToDelete,
+  onUpdateTaskIcon,
+  onUpdateTaskColor,
 }: MainTaskCardMenuProps) {
   return (
     <DropdownMenu dir={isArabic ? "rtl" : "ltr"}>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border/70 bg-card text-muted-foreground transition-all duration-150 hover:text-foreground hover:bg-muted/60 active:scale-95 shadow-xs cursor-pointer"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border/70 bg-card text-muted-foreground transition-all duration-150 hover:text-foreground hover:bg-muted/60 active:scale-95 shadow-xs cursor-pointer touch-manipulation select-none"
           title={isArabic ? "المزيد" : "More"}
+          aria-label={isArabic ? "خيارات المهمة الرئيسية" : "Main task options"}
         >
           <MoreVertical className="h-4 w-4" />
         </button>
@@ -158,6 +163,7 @@ export function MainTaskCardMenu({
               time_required_minutes: main.time_required_minutes,
               completion_criteria: main.completion_criteria,
               icon: main.icon,
+              accent_color: (main.accent_color as TaskColorKey | null) ?? null,
             })
           }
           className="cursor-pointer"
@@ -165,6 +171,25 @@ export function MainTaskCardMenu({
           <SlidersHorizontal className="h-4 w-4" />
           <span>{isArabic ? "تعديل المهمة" : "Edit task"}</span>
         </DropdownMenuItem>
+
+        {onUpdateTaskColor && onUpdateTaskIcon && (
+          <TaskAppearancePicker
+            value={main.accent_color}
+            seed={main.task_description}
+            currentEmoji={main.icon || "📝"}
+            language={isArabic ? "ar" : "en"}
+            onEmojiSelect={(icon) => onUpdateTaskIcon(main.id, icon)}
+            onColorSelect={(color) => onUpdateTaskColor(main.id, color)}
+          >
+            <div
+              role="menuitem"
+              className="relative flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-xs outline-none transition-colors hover:bg-accent hover:text-accent-foreground"
+            >
+              <Palette className="h-4 w-4" />
+              <span>{isArabic ? "تعديل المظهر" : "Edit appearance"}</span>
+            </div>
+          </TaskAppearancePicker>
+        )}
 
         <DropdownMenuSeparator />
 

@@ -117,15 +117,6 @@ export default function ProgressUpdatesStep({
     timeoutsRef.current.forEach(clearTimeout);
     timeoutsRef.current = [];
 
-    // Reset values to previous
-    setAnimatedPoints(updates.prevPoints);
-    setAnimatedStreak(updates.prevStreak);
-    setAnimatedDays(updates.prevDaysRemaining);
-    setAnimatedTasks(updates.prevTasksDone);
-    setStreakHighlight(false);
-    setDaysHighlight(false);
-    setTasksHighlight(false);
-
     // Initial celebratory confetti
     fireConfetti(updates.milestoneTier);
 
@@ -302,7 +293,7 @@ export default function ProgressUpdatesStep({
       >
         {/* Top Header inside Gauge */}
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className="text-xs font-semibold ltr:uppercase ltr:tracking-wider rtl:tracking-normal rtl:normal-case text-muted-foreground">
             {isArabic ? "شريط التقدم الكلي" : "Overall Goal Progress"}
           </span>
           {updates.deltaPoints > 0 && (

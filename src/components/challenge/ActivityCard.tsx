@@ -16,9 +16,18 @@ import {
   Check,
   Sparkles,
   RefreshCw,
-  ThumbsDown,
+  History,
+  Mic,
+  MicOff,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -146,7 +155,7 @@ function getTierLabel(tier: MilestoneTier | undefined, isArabic: boolean) {
       return isArabic ? "إنجاز رئيسي" : "Major";
     case "minor":
     default:
-      return isArabic ? "إنجاز مركز" : "Focused";
+      return isArabic ? "محطة مرحلية" : "Milestone";
   }
 }
 
@@ -176,9 +185,132 @@ export function ActivityCard({
   const [rejectReason, setRejectReason] = useState("");
   const [replacingId, setReplacingId] = useState<string | null>(null);
   const [claimingId, setClaimingId] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"suggestions" | "history">("suggestions");
+  const [confirmingSuggestion, setConfirmingSuggestion] = useState<SuggestedMilestone | null>(null);
+  const [claimNote, setClaimNote] = useState("");
+  const [dailyRefreshCount, setDailyRefreshCount] = useState<number>(0);
+
+  // User custom proposal focus
+  const [customFocus, setCustomFocus] = useState("");
+  const customFocusKey = goalId ? `metrix:milestone_custom_focus:${goalId}` : null;
+
+  useEffect(() => {
+    if (!customFocusKey || typeof window === "undefined") return;
+    try {
+      const stored = localStorage.getItem(customFocusKey);
+      if (stored) {
+        setCustomFocus(stored);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, [customFocusKey]);
+
+  const handleCustomFocusChange = (val: string) => {
+    setCustomFocus(val);
+    if (!customFocusKey || typeof window === "undefined") return;
+    try {
+      if (val.trim()) {
+        localStorage.setItem(customFocusKey, val);
+      } else {
+        localStorage.removeItem(customFocusKey);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   const isArabic = locale === "ar" || locale?.startsWith("ar");
   const milestoneEvents = recentEvents.filter((e) => e.milestone);
+
+  const [isListening, setIsListening] = useState(false);
+
+  const toggleSpeechRecognition = useCallback(() => {
+    if (typeof window === "undefined") return;
+    const SpeechRecognitionClass =
+      (window as unknown as { SpeechRecognition?: any; webkitSpeechRecognition?: any }).SpeechRecognition ||
+      (window as unknown as { SpeechRecognition?: any; webkitSpeechRecognition?: any }).webkitSpeechRecognition;
+
+    if (!SpeechRecognitionClass) {
+      setErrorMessage(
+        isArabic
+          ? "ميزة تحويل الصوت إلى نص غير مدعومة في هذا المتصفح"
+          : "Speech-to-text is not supported in this browser",
+      );
+      return;
+    }
+
+    if (isListening) {
+      setIsListening(false);
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognitionClass();
+      recognition.lang = isArabic ? "ar-SA" : "en-US";
+      recognition.continuous = false;
+      recognition.interimResults = false;
+
+      recognition.onstart = () => {
+        setIsListening(true);
+      };
+
+      recognition.onresult = (event: any) => {
+        const transcript = event.results?.[0]?.[0]?.transcript;
+        if (transcript) {
+          const nextVal = customFocus.trim() ? `${customFocus.trim()} ${transcript}` : transcript;
+          handleCustomFocusChange(nextVal);
+        }
+      };
+
+      recognition.onerror = () => {
+        setIsListening(false);
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognition.start();
+    } catch {
+      setIsListening(false);
+    }
+  }, [isArabic, isListening, customFocus]);
+
+  const getTodayDateKey = () => new Date().toISOString().slice(0, 10);
+  const dailyRefreshKey = goalId ? `metrix:milestone_refresh_limit:${goalId}` : null;
+
+  useEffect(() => {
+    if (!dailyRefreshKey || typeof window === "undefined") return;
+    try {
+      const stored = localStorage.getItem(dailyRefreshKey);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed?.date === getTodayDateKey()) {
+          setDailyRefreshCount(Number(parsed?.count) || 0);
+          return;
+        }
+      }
+    } catch {
+      // Ignore parse errors
+    }
+    setDailyRefreshCount(0);
+  }, [dailyRefreshKey]);
+
+  const persistDailyRefresh = useCallback((nextCount: number) => {
+    if (!dailyRefreshKey || typeof window === "undefined") return;
+    try {
+      localStorage.setItem(
+        dailyRefreshKey,
+        JSON.stringify({
+          date: getTodayDateKey(),
+          count: nextCount,
+        }),
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [dailyRefreshKey]);
 
   const quickRejectReasons = isArabic
     ? [
@@ -193,6 +325,7 @@ export function ActivityCard({
         "Not aligned with current focus",
         "Already completed this",
       ];
+
 
   const storageKey = goalId
     ? `metrix:milestone_suggestions:v1:${goalId}`
@@ -225,6 +358,7 @@ export function ActivityCard({
       count?: number;
       rejectedList?: RejectedSuggestionItem[];
       currentNames?: string[];
+      customPrompt?: string;
     }): Promise<SuggestedMilestone[]> => {
       if (!goalId) return [];
       const response = await fetch(apiUrl("/api/goal/milestone"), {
@@ -237,6 +371,7 @@ export function ActivityCard({
           count: options?.count ?? 2,
           rejectedSuggestions: options?.rejectedList ?? [],
           currentNames: options?.currentNames ?? [],
+          customPrompt: options?.customPrompt?.trim() || undefined,
         }),
       });
       const data = await response.json().catch(() => null);
@@ -279,9 +414,14 @@ export function ActivityCard({
         // Ignore cache parse issues
       }
 
+      // Only auto-fetch if user has entered a custom focus
+      if (!customFocus.trim()) {
+        return;
+      }
+
       setLoadingSuggestions(true);
       try {
-        const fresh = await fetchSuggestionsFromApi({ count: 2 });
+        const fresh = await fetchSuggestionsFromApi({ count: 2, customPrompt: customFocus });
         if (!cancelled) {
           setSuggestions(fresh);
           persistSuggestionsState(fresh, []);
@@ -310,18 +450,32 @@ export function ActivityCard({
     }
   };
 
-  const handleRefreshSuggestions = async () => {
+  const handleRefreshSuggestions = async (promptOverride?: string) => {
     if (!goalId || loadingSuggestions) return;
+    if (dailyRefreshCount >= 2) {
+      setErrorMessage(
+        isArabic
+          ? "وصلت للحد الأقصى للتحديث اليومي (مرتان باليوم فقط)."
+          : "Daily refresh limit reached (maximum 2 per day).",
+      );
+      return;
+    }
     setLoadingSuggestions(true);
     setErrorMessage(null);
     try {
+      const activePrompt =
+        typeof promptOverride === "string" ? promptOverride : customFocus;
       const fresh = await fetchSuggestionsFromApi({
         count: 2,
         rejectedList: rejectedHistory,
         currentNames: suggestions.map((s) => s.name),
+        customPrompt: activePrompt,
       });
       setSuggestions(fresh);
       persistSuggestionsState(fresh, rejectedHistory);
+      const nextCount = dailyRefreshCount + 1;
+      setDailyRefreshCount(nextCount);
+      persistDailyRefresh(nextCount);
     } catch (e) {
       setErrorMessage(
         e instanceof Error
@@ -360,6 +514,7 @@ export function ActivityCard({
         count: 1,
         rejectedList: nextRejected,
         currentNames: [...remainingNames, suggestion.name],
+        customPrompt: customFocus,
       });
 
       const nextSuggestions = suggestions.map((item) =>
@@ -386,7 +541,10 @@ export function ActivityCard({
     }
   };
 
-  const handleClaimSuggested = async (suggestion: SuggestedMilestone) => {
+  const handleClaimSuggested = async (
+    suggestion: SuggestedMilestone,
+    userNote?: string,
+  ) => {
     if (!goalId || claimingId) return;
     setClaimingId(suggestion.id);
     setErrorMessage(null);
@@ -405,6 +563,7 @@ export function ActivityCard({
           points: suggestion.points,
           accentColor: suggestion.accentColor,
           language: isArabic ? "ar" : "en",
+          userNote: userNote?.trim() || undefined,
         }),
       });
       const data = await response.json().catch(() => null);
@@ -422,6 +581,11 @@ export function ActivityCard({
       setSuggestions(remaining);
       persistSuggestionsState(remaining, rejectedHistory);
       refresh();
+      setConfirmingSuggestion(null);
+      setClaimNote("");
+
+      // Switch to history tab automatically so the user immediately sees their achievement!
+      setActiveTab("history");
 
       // If no suggestions remain, quietly fetch one more in background
       if (remaining.length === 0) {
@@ -429,6 +593,7 @@ export function ActivityCard({
           count: 2,
           rejectedList: rejectedHistory,
           currentNames: [suggestion.name],
+          customPrompt: customFocus,
         })
           .then((fresh) => {
             setSuggestions(fresh);
@@ -527,85 +692,151 @@ export function ActivityCard({
     }
   };
 
-  const totalCardsCount = milestoneEvents.length + suggestions.length;
-
   return (
-    <section className="rounded-xl border border-border bg-card p-3 shadow-sm shadow-black/[0.02] sm:p-4">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-muted/60 border border-border/70 text-muted-foreground">
-            <Trophy className="h-4 w-4" />
+    <section className="rounded-2xl border border-border/70 bg-card p-2.5 min-[380px]:p-3 sm:p-4 shadow-xs">
+      {/* Header with Title and Unified Toolbar */}
+      <div
+        className={cn(
+          "flex items-center justify-between gap-1.5 sm:gap-2.5 transition-all",
+          !collapsed ? "pb-2 sm:pb-2.5 border-b border-border/50" : "",
+        )}
+      >
+        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink">
+          <div className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary shadow-xs">
+            <Trophy className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-bold tracking-tight text-foreground truncate">
-                {ui.recentTitle}
-              </span>
-              <span className="rounded-full border border-border/70 bg-muted/20 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
-                {milestoneEvents.length}
-              </span>
-            </div>
-            <p className="text-[11px] text-muted-foreground truncate">
-              {isArabic
-                ? "إنجازاتك الموثقة ومقترحات ذكية يمكنك إتمامها مباشرة"
-                : "Your completed milestones & tailored suggestions you can claim directly"}
-            </p>
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <span className="text-xs sm:text-sm font-bold tracking-tight text-foreground truncate">
+              {ui.recentTitle}
+            </span>
+            {collapsed && (
+              <div className="flex items-center gap-1.5 shrink-0">
+                {suggestions.length > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 border border-primary/20 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[10.5px] font-bold text-primary tabular-nums">
+                    <Sparkles className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                    <span>
+                      {suggestions.length} {isArabic ? "مقترح" : "suggested"}
+                    </span>
+                  </span>
+                )}
+                {milestoneEvents.length > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-muted/80 border border-border/60 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[10.5px] font-semibold text-muted-foreground tabular-nums">
+                    <History className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-emerald-600 dark:text-emerald-400" />
+                    <span>
+                      {milestoneEvents.length} {isArabic ? "منجز" : "completed"}
+                    </span>
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {!collapsed && goalId && (
-            <button
-              type="button"
-              onClick={handleRefreshSuggestions}
-              disabled={loadingSuggestions}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-[10px] font-semibold text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground active:scale-[0.98] disabled:opacity-50"
-              title={
-                isArabic
-                  ? "توليد اقتراحات إنجاز جديدة"
-                  : "Generate new milestone suggestions"
-              }
-            >
-              <RefreshCw
-                className={cn(
-                  "h-3 w-3",
-                  loadingSuggestions && "animate-spin text-primary",
-                )}
-              />
-              <span className="hidden min-[400px]:inline">
-                {isArabic ? "اقتراح جديد" : "New suggestions"}
-              </span>
-            </button>
-          )}
+        {/* If collapsed, show the expand toggle on the other side */}
+        {collapsed && (
           <button
             type="button"
-            onClick={() => setCollapsed((c) => !c)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-muted px-2.5 text-[10px] font-semibold text-muted-foreground transition-colors hover:opacity-90 active:scale-[0.98]"
-            aria-expanded={!collapsed}
+            onClick={() => setCollapsed(false)}
+            className="inline-flex h-8 w-8 shrink-0 touch-manipulation select-none items-center justify-center rounded-xl border border-border/60 bg-muted/60 text-muted-foreground transition-all hover:bg-muted/90 hover:text-foreground active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background cursor-pointer"
+            aria-expanded={false}
+            aria-label={isArabic ? "إظهار قسم الإنجازات الكبيرة" : "Expand achievements"}
+            title={isArabic ? "إظهار" : "Show"}
           >
-            {collapsed ? (
-              <>
-                <ChevronDown className="h-3.5 w-3.5" />
-                {isArabic ? "إظهار" : "Show"}
-              </>
-            ) : (
-              <>
-                <ChevronUp className="h-3.5 w-3.5" />
-                {isArabic ? "إخفاء" : "Hide"}
-              </>
-            )}
+            <ChevronDown className="h-4 w-4" />
           </button>
-        </div>
+        )}
+
+        {/* Tab Switcher & Unified Action Toolbar (Clean tabs and clean action button) */}
+        {!collapsed && (
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <div className="inline-flex items-center rounded-lg border border-border/60 bg-muted/40 p-0.5">
+              <button
+                type="button"
+                onClick={() => setActiveTab("suggestions")}
+                className={cn(
+                  "inline-flex items-center gap-1 sm:gap-1.5 rounded-md px-2 sm:px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer touch-manipulation select-none",
+                  activeTab === "suggestions"
+                    ? "bg-background text-foreground shadow-xs font-bold"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Sparkles className="h-3.5 w-3.5 text-primary" />
+                <span>{isArabic ? "المقترحات" : "Suggestions"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("history")}
+                className={cn(
+                  "inline-flex items-center gap-1 sm:gap-1.5 rounded-md px-2 sm:px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer touch-manipulation select-none",
+                  activeTab === "history"
+                    ? "bg-background text-foreground shadow-xs font-bold"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Trophy className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>{isArabic ? "السجل" : "Log"}</span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1 sm:gap-1.5">
+              {goalId && activeTab === "suggestions" && (
+                <button
+                  type="button"
+                  onClick={() => handleRefreshSuggestions()}
+                  disabled={loadingSuggestions || dailyRefreshCount >= 2}
+                  className={cn(
+                    "inline-flex h-8 w-8 items-center justify-center shrink-0 rounded-xl border border-border/60 transition-all active:scale-[0.98] outline-none touch-manipulation select-none",
+                    dailyRefreshCount >= 2
+                      ? "border-border/40 bg-muted/20 text-muted-foreground/50 cursor-not-allowed"
+                      : "border-border/60 bg-muted/60 text-muted-foreground hover:bg-muted/90 hover:text-foreground cursor-pointer",
+                  )}
+                  title={
+                    dailyRefreshCount >= 2
+                      ? (isArabic
+                          ? "وصلت للحد الأقصى للتحديث اليومي"
+                          : "Daily refresh limit reached")
+                      : (isArabic
+                          ? "تحديث المقترحات الذكية"
+                          : "Refresh suggestions")
+                  }
+                  aria-label={
+                    isArabic
+                      ? "تحديث المقترحات"
+                      : "Refresh suggestions"
+                  }
+                >
+                  <RefreshCw
+                    className={cn(
+                      "h-3.5 w-3.5",
+                      loadingSuggestions && "animate-spin text-primary",
+                    )}
+                  />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setCollapsed(true)}
+                className="inline-flex h-8 w-8 shrink-0 touch-manipulation select-none items-center justify-center rounded-xl border border-border/60 bg-muted/60 text-muted-foreground transition-all hover:bg-muted/90 hover:text-foreground active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background cursor-pointer"
+                aria-expanded={true}
+                aria-label={isArabic ? "طي قسم الإنجازات الكبيرة" : "Collapse achievements"}
+                title={isArabic ? "إخفاء" : "Hide"}
+              >
+                <ChevronUp className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {errorMessage ? (
-        <div className="mt-2 flex items-start justify-between gap-2 rounded-xl border border-destructive/25 bg-destructive/12 px-3 py-2 text-xs font-semibold text-destructive">
+        <div className="mt-2.5 sm:mt-3 flex items-start justify-between gap-2 rounded-xl border border-destructive/25 bg-destructive/12 px-3 py-2 text-xs font-semibold text-destructive">
           <span>{errorMessage}</span>
           <button
             type="button"
             onClick={() => setErrorMessage(null)}
-            className="rounded-md p-0.5 hover:bg-destructive/12"
+            className="rounded-md p-0.5 hover:bg-destructive/12 cursor-pointer"
             aria-label={isArabic ? "إخفاء الخطأ" : "Dismiss error"}
           >
             <X className="h-3.5 w-3.5" />
@@ -614,495 +845,763 @@ export function ActivityCard({
       ) : null}
 
       {!collapsed && (
-        <div className="mt-3">
-          {totalCardsCount === 0 && !loadingSuggestions ? (
-            <div className="rounded-xl border border-dashed border-border/70 bg-muted/20 px-3 py-8 text-center">
-              <Trophy className="mx-auto mb-2 h-8 w-8 text-muted-foreground/50" />
-              <p className="text-sm text-muted-foreground">
-                {ui.activityEmpty}
-              </p>
+        <div className="mt-2.5 sm:mt-3.5">
+          {/* TAB 1: SUGGESTED MILESTONES */}
+          {activeTab === "suggestions" && (
+            <div>
+              {/* User Custom Direction / Proposals Input */}
               {goalId && (
-                <button
-                  type="button"
-                  onClick={handleRefreshSuggestions}
-                  className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground shadow-xs transition hover:opacity-90 active:scale-[0.98]"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>
-                    {isArabic
-                      ? "اقترح إنجازات مناسبة لهدفي"
-                      : "Suggest milestones for my goal"}
-                  </span>
-                </button>
-              )}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 xl:grid-cols-3">
-              {/* 1. Completed Milestones */}
-              {milestoneEvents.map((event, index) => {
-                const actorIsMe = event.actor === "me";
-                const logId =
-                  event.logId || `${event.actor}-${event.createdAt}-${index}`;
-                const accentKey = normalizeAccentColor(
-                  event.milestone!.accentColor,
-                );
-                const accent = accentConfig[accentKey];
-                const isConfirmDelete = confirmDeleteId === logId;
-                const isBusy = busyId === logId;
-                const displayDesc =
-                  event.milestone!.short_description?.trim() ||
-                  event.milestone!.description;
-                const isEditingThisCard = editMode?.logId === logId;
-                const milestoneActionsMenu =
-                  actorIsMe && event.logId ? (
-                    <DropdownMenu dir={isArabic ? "rtl" : "ltr"}>
-                      <DropdownMenuTrigger asChild>
+                <div className="mb-3.5 rounded-2xl border border-border/70 bg-muted/20 p-2.5 sm:p-3.5 space-y-2.5 transition-all">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <Sparkles className="h-3.5 w-3.5 text-primary shrink-0" />
+                    <span className="text-xs font-bold text-foreground truncate">
+                      {isArabic ? "توجيه نوعية المقترحات الذكية" : "Guide milestone direction"}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <div className="relative flex-1 min-w-0">
+                      <input
+                        type="text"
+                        value={customFocus}
+                        onChange={(e) => handleCustomFocusChange(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            void handleRefreshSuggestions(customFocus);
+                          }
+                        }}
+                        placeholder={
+                          isArabic
+                            ? "اكتب فكرة أو نوع الإنجاز الذي تريده (مثلاً: مشروع تطبيقي، ماراثون تركيز، إنهاء موديول معين...)"
+                            : "Describe what kind of milestone you want (e.g. hands-on project, focus marathon, finish a module...)"
+                        }
+                        className="w-full h-11 sm:h-12 rounded-xl sm:rounded-2xl border border-border/80 bg-background px-3.5 pe-18 sm:pe-20 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                      />
+                      <div className="absolute inset-y-0 end-2 flex items-center gap-1">
+                        {customFocus && (
+                          <button
+                            type="button"
+                            onClick={() => handleCustomFocusChange("")}
+                            className="flex h-7 w-7 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
+                            title={isArabic ? "مسح" : "Clear"}
+                            aria-label={isArabic ? "مسح النص" : "Clear input"}
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                         <button
                           type="button"
-                          className="inline-flex h-8 w-8 sm:h-6 sm:w-6 shrink-0 touch-manipulation items-center justify-center rounded-lg border border-border/70 bg-muted/60 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
-                          aria-label={
-                            isArabic ? "خيارات الإنجاز" : "Milestone options"
+                          onClick={toggleSpeechRecognition}
+                          className={cn(
+                            "flex h-7 w-7 items-center justify-center rounded-lg transition-all cursor-pointer",
+                            isListening
+                              ? "bg-destructive text-destructive-foreground animate-pulse shadow-xs"
+                              : "text-muted-foreground hover:text-foreground hover:bg-muted/80",
+                          )}
+                          title={
+                            isListening
+                              ? (isArabic ? "جارٍ الاستماع... انقر للإيقاف" : "Listening... click to stop")
+                              : (isArabic ? "تحويل الصوت إلى نص" : "Voice to text")
                           }
+                          aria-label={isArabic ? "تحويل الصوت إلى نص" : "Voice to text"}
                         >
-                          <MoreVertical className="h-3 w-3" />
+                          {isListening ? (
+                            <MicOff className="h-3.5 w-3.5" />
+                          ) : (
+                            <Mic className="h-3.5 w-3.5" />
+                          )}
                         </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent
-                        align={isArabic ? "start" : "end"}
-                        side="bottom"
-                        className={cn("w-52", isArabic && "text-right")}
-                      >
-                        <DropdownMenuItem
-                          onClick={() =>
-                            setEditMode({
-                              logId,
-                              field: "name",
-                              value: event.milestone!.name,
-                            })
-                          }
-                          className="cursor-pointer"
-                        >
-                          <Pencil className="h-4 w-4" />
-                          <span>{isArabic ? "تعديل الاسم" : "Edit name"}</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() =>
-                            setEditMode({
-                              logId,
-                              field: "description",
-                              value: event.milestone!.description,
-                            })
-                          }
-                          className="cursor-pointer"
-                        >
-                          <FileText className="h-4 w-4" />
-                          <span>{isArabic ? "تعديل الوصف" : "Edit text"}</span>
-                        </DropdownMenuItem>
-                        <div className="px-2 py-1.5 sm:hidden">
-                          <div className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
-                            <Palette className="h-3.5 w-3.5" />
-                            <span>
-                              {isArabic ? "تغيير اللون" : "Change color"}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between gap-1.5">
-                            {(Object.keys(accentConfig) as AccentColor[]).map(
-                              (color) => {
-                                const option = accentConfig[color];
-                                return (
-                                  <button
-                                    key={color}
-                                    type="button"
-                                    onClick={() =>
-                                      handlePatch(logId, { accentColor: color })
-                                    }
-                                    className="flex h-7 w-7 items-center justify-center rounded-full border border-border/70 bg-muted/40 active:scale-95"
-                                    title={
-                                      isArabic
-                                        ? option.label.ar
-                                        : option.label.en
-                                    }
-                                  >
-                                    <span
-                                      className={cn(
-                                        "h-4 w-4 rounded-full ring-1 ring-black/10",
-                                        option.swatch,
-                                      )}
-                                    />
-                                  </button>
-                                );
-                              },
-                            )}
-                          </div>
-                        </div>
-                        <div className="hidden sm:block">
-                          <DropdownMenuSub>
-                            <DropdownMenuSubTrigger className="cursor-pointer">
-                              <Palette className="h-4 w-4" />
-                              <span>
-                                {isArabic ? "تغيير اللون" : "Change color"}
-                              </span>
-                            </DropdownMenuSubTrigger>
-                            <DropdownMenuSubContent
-                              className={cn("w-44", isArabic && "text-right")}
-                            >
-                              {(Object.keys(accentConfig) as AccentColor[]).map(
-                                (color) => {
-                                  const option = accentConfig[color];
-                                  return (
-                                    <DropdownMenuItem
-                                      key={color}
-                                      onClick={() =>
-                                        handlePatch(logId, {
-                                          accentColor: color,
-                                        })
-                                      }
-                                      className="cursor-pointer"
-                                    >
-                                      <span
-                                        className={cn(
-                                          "h-3.5 w-3.5 rounded-full ring-1 ring-black/10",
-                                          option.swatch,
-                                        )}
-                                      />
-                                      <span>
-                                        {isArabic
-                                          ? option.label.ar
-                                          : option.label.en}
-                                      </span>
-                                    </DropdownMenuItem>
-                                  );
-                                },
-                              )}
-                            </DropdownMenuSubContent>
-                          </DropdownMenuSub>
-                        </div>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem
-                          onClick={() => setConfirmDeleteId(logId)}
-                          variant="destructive"
-                          className="cursor-pointer"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                          <span>{isArabic ? "حذف" : "Delete"}</span>
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  ) : null;
-
-                return (
-                  <div
-                    key={logId}
-                    className={cn(
-                      "group relative flex flex-col justify-between overflow-hidden rounded-xl border p-3 shadow-xs transition-colors duration-200",
-                      accent.card,
-                      accent.border,
-                      isConfirmDelete && "min-h-[160px]",
-                    )}
-                  >
-                    {/* Delete confirm overlay */}
-                    {isConfirmDelete && (
-                      <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2.5 rounded-xl bg-background p-3 text-center animate-in fade-in duration-200">
-                        <AlertTriangle className="h-6 w-6 text-destructive" />
-                        <p className="max-w-60 text-xs font-bold leading-relaxed text-foreground">
-                          {isArabic
-                            ? "حذف هذا الإنجاز؟ سيتم خصم نقاطه من الهدف."
-                            : "Delete this achievement? Its points will be deducted."}
-                        </p>
-                        <div className="flex w-full max-w-60 gap-2">
-                          <button
-                            onClick={() => setConfirmDeleteId(null)}
-                            disabled={isBusy}
-                            className="flex-1 rounded-lg border border-border bg-muted py-2 text-xs font-semibold text-muted-foreground transition hover:opacity-90 active:scale-[0.98]"
-                          >
-                            {isArabic ? "إلغاء" : "Cancel"}
-                          </button>
-                          <button
-                            onClick={() =>
-                              event.logId && handleDelete(event.logId)
-                            }
-                            disabled={isBusy}
-                            className="flex flex-1 items-center justify-center rounded-lg bg-destructive py-2 text-xs font-bold text-destructive-foreground transition hover:opacity-90 active:scale-[0.98]"
-                          >
-                            {isBusy ? (
-                              <Loader2 className="h-3 w-3 animate-spin" />
-                            ) : isArabic ? (
-                              "حذف"
-                            ) : (
-                              "Delete"
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Top Row: Milestone Info + Points Badge + Options */}
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div
-                          className={cn(
-                            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border",
-                            accent.icon,
-                            accent.border,
-                          )}
-                        >
-                          <Trophy className="h-4 w-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="text-xs sm:text-sm font-bold text-foreground truncate">
-                            {event.milestone!.name}
-                          </h4>
-                          <span className="text-[10px] text-muted-foreground block truncate">
-                            {formatNumericDate(event.createdAt, "en")} ·{" "}
-                            {formatTime(event.createdAt, "en")}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 border border-primary/20 px-2 py-0.5 text-[10.5px] font-bold text-primary">
-                          <Sparkles className="h-2.5 w-2.5" />
-                          <span>
-                            +{Intl.NumberFormat("en").format(event.points)}
-                          </span>
-                        </span>
-                        {milestoneActionsMenu}
                       </div>
                     </div>
 
-                    {/* Middle / Bottom: Comment & Details */}
-                    <div className="mt-2.5 pt-2 border-t border-border/40">
-                      {isEditingThisCard ? (
-                        <InlineEditor
-                          mode={editMode!}
-                          isArabic={isArabic}
-                          onCancel={() => setEditMode(null)}
-                          onSave={(value) =>
-                            event.logId &&
-                            handlePatch(event.logId, {
-                              [editMode!.field]: value,
-                            })
-                          }
-                          isBusy={isBusy}
-                        />
-                      ) : (
-                        <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground font-medium">
-                          {displayDesc}
-                        </p>
+                    <button
+                      type="button"
+                      onClick={() => handleRefreshSuggestions(customFocus)}
+                      disabled={loadingSuggestions || dailyRefreshCount >= 2 || !customFocus.trim()}
+                      className={cn(
+                        "inline-flex h-11 sm:h-12 shrink-0 items-center justify-center gap-1.5 rounded-xl sm:rounded-2xl px-4 sm:px-5 text-xs sm:text-sm font-bold transition-all active:scale-[0.98] outline-none touch-manipulation select-none cursor-pointer",
+                        dailyRefreshCount >= 2 || !customFocus.trim()
+                          ? "border border-border/50 bg-muted/30 text-muted-foreground/50 cursor-not-allowed"
+                          : "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90",
                       )}
-                    </div>
+                      title={
+                        dailyRefreshCount >= 2
+                          ? (isArabic
+                              ? "وصلت للحد الأقصى للتحديث اليومي"
+                              : "Daily refresh limit reached")
+                          : (isArabic
+                              ? "توليد مقترحات ذكية مخصصة بناءً على طلبك"
+                              : "Generate tailored suggestions")
+                      }
+                    >
+                      {loadingSuggestions ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-4 w-4" />
+                      )}
+                      <span>
+                        {isArabic ? "توليد حسب طلبي" : "Generate tailored"}
+                      </span>
+                    </button>
                   </div>
-                );
-              })}
+                </div>
+              )}
 
-              {/* 2. Suggested Milestones (in the SAME card grid, badged as "مقترح") */}
-              {suggestions.map((suggestion) => {
-                const accentKey = normalizeAccentColor(suggestion.accentColor);
-                const accent = accentConfig[accentKey];
-                const isRejecting = rejectingId === suggestion.id;
-                const isReplacing = replacingId === suggestion.id;
-                const isClaiming = claimingId === suggestion.id;
+              {/* Suggestions Display Guard: Only show suggestions if user provided a custom idea */}
+              {!customFocus.trim() ? (
+                <div className="rounded-2xl border border-dashed border-border/80 bg-muted/15 px-4 py-8 text-center">
+                  <div className="mx-auto mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <Sparkles className="h-4.5 w-4.5" />
+                  </div>
+                  <h4 className="text-xs sm:text-sm font-bold text-foreground">
+                    {isArabic ? "بانتظار تحديد فكرتك" : "Awaiting your milestone idea"}
+                  </h4>
+                  <p className="mt-1 text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
+                    {isArabic
+                      ? "اكتب نوع الإنجاز أو الفكرة التي تريدها في الحقل أعلاه واضغط على توليد لعرض المقترحات الذكية المناسبة لك."
+                      : "Type your milestone idea or focus area above and generate tailored suggestions."}
+                  </p>
+                </div>
+              ) : suggestions.length === 0 && !loadingSuggestions ? (
+                <div className="rounded-2xl border border-dashed border-border/80 bg-muted/15 px-4 py-8 text-center">
+                  <div className="mx-auto mb-2.5 flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <Sparkles className="h-4.5 w-4.5" />
+                  </div>
+                  <h4 className="text-xs sm:text-sm font-bold text-foreground">
+                    {isArabic ? "لا توجد مقترحات حالية لهذا الطلب" : "No active suggestions for this prompt"}
+                  </h4>
+                  <p className="mt-1 text-xs text-muted-foreground max-w-sm mx-auto">
+                    {isArabic
+                      ? "اضغط أدناه لتوليد مقترحات ذكية بناءً على الفكرة التي كتبتها."
+                      : "Click below to generate suggestions based on your input."}
+                  </p>
+                  {goalId && (
+                    <button
+                      type="button"
+                      onClick={() => handleRefreshSuggestions(customFocus)}
+                      disabled={dailyRefreshCount >= 2}
+                      className={cn(
+                        "mt-3.5 inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition shadow-xs active:scale-[0.98] cursor-pointer",
+                        dailyRefreshCount >= 2
+                          ? "bg-muted text-muted-foreground cursor-not-allowed"
+                          : "bg-primary text-primary-foreground hover:bg-primary/90",
+                      )}
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      <span>{isArabic ? "توليد مقترحات حسب طلبي" : "Generate tailored suggestions"}</span>
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div
+                  className={cn(
+                    "grid gap-3.5",
+                    suggestions.length === 1
+                      ? "grid-cols-1"
+                      : "grid-cols-1 md:grid-cols-2 xl:grid-cols-3",
+                  )}
+                >
+                  {suggestions.map((suggestion) => {
+                    const isRejecting = rejectingId === suggestion.id;
+                    const isReplacing = replacingId === suggestion.id;
+                    const isClaiming = claimingId === suggestion.id;
 
-                return (
-                  <div
-                    key={suggestion.id}
-                    className={cn(
-                      "group relative flex flex-col justify-between overflow-hidden rounded-xl border border-dashed p-3 shadow-xs transition-all duration-200 bg-muted/15",
-                      accent.border,
-                    )}
-                  >
-                    {/* Top Row: Icon + Title + "مقترح" Badge + Points */}
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <div
-                          className={cn(
-                            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border bg-background/80",
-                            accent.icon,
-                            accent.border,
-                          )}
-                        >
-                          <Sparkles className="h-4 w-4" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="inline-flex items-center rounded-md border border-primary/30 bg-primary/12 px-1.5 py-0.5 text-[10px] font-bold text-primary">
-                              {isArabic ? "مقترح" : "Suggested"}
-                            </span>
-                            <span className="text-[10px] font-semibold text-muted-foreground">
-                              {getTierLabel(suggestion.tier, isArabic)}
-                            </span>
+                    return (
+                      <div
+                        key={suggestion.id}
+                        className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border/70 bg-card hover:bg-muted/20 p-3.5 sm:p-4 shadow-2xs transition-all duration-200 hover:shadow-xs hover:border-primary/40"
+                      >
+                        <div>
+                          {/* Top Row: Badges + Points */}
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 flex-wrap min-w-0">
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 border border-primary/25 px-2.5 py-0.5 text-[11px] font-bold text-primary">
+                                <Sparkles className="h-3 w-3" />
+                                <span>{isArabic ? "مقترح ذكي" : "Suggested"}</span>
+                              </span>
+                              <span className="inline-flex items-center rounded-full bg-muted/80 border border-border/50 px-2 py-0.5 text-[10.5px] font-semibold text-muted-foreground">
+                                {getTierLabel(suggestion.tier, isArabic)}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 text-[11.5px] font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                <span>
+                                  +{Intl.NumberFormat("en").format(suggestion.points)} {isArabic ? "نقطة" : "pts"}
+                                </span>
+                              </span>
+                            </div>
                           </div>
-                          <h4 className="mt-0.5 text-xs sm:text-sm font-bold text-foreground line-clamp-1">
+
+                          {/* Title */}
+                          <h4 className="mt-3 text-sm sm:text-base font-bold text-foreground leading-snug">
                             {suggestion.name}
                           </h4>
+
+                          {/* Description */}
+                          {(suggestion.description || suggestion.shortDescription) && (
+                            <p className="mt-2 text-xs sm:text-[13px] leading-relaxed text-muted-foreground font-normal">
+                              {suggestion.description || suggestion.shortDescription}
+                            </p>
+                          )}
                         </div>
-                      </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 border border-primary/20 px-2 py-0.5 text-[10.5px] font-bold text-primary">
-                          <Sparkles className="h-2.5 w-2.5" />
-                          <span>
-                            +{Intl.NumberFormat("en").format(suggestion.points)}
-                          </span>
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Body / Rejection Reason Form */}
-                    <div className="mt-2.5 pt-2 border-t border-border/40">
-                      {isRejecting ? (
-                        <div className="space-y-2 animate-in fade-in duration-150">
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="text-[11px] font-bold text-foreground">
-                              {isArabic
-                                ? "لماذا ترفض هذا المقترح؟ (لنقدم الأفضل)"
-                                : "Why reject this suggestion?"}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setRejectingId(null);
-                                setRejectReason("");
-                              }}
-                              disabled={isReplacing}
-                              className="rounded-md p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-                            >
-                              <X className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-
-                          <div className="flex flex-wrap gap-1">
-                            {quickRejectReasons.map((chip) => {
-                              const selected = rejectReason === chip;
-                              return (
+                        {/* Bottom Actions or Replace Form */}
+                        <div className="mt-4 pt-3 border-t border-border/50">
+                          {isRejecting ? (
+                            <div className="space-y-2.5 animate-in fade-in duration-150">
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-xs font-bold text-foreground">
+                                  {isArabic
+                                    ? "لماذا تود استبدال هذا المقترح؟"
+                                    : "Why replace this suggestion?"}
+                                </span>
                                 <button
-                                  key={chip}
                                   type="button"
-                                  onClick={() => setRejectReason(chip)}
-                                  className={cn(
-                                    "rounded-md border px-2 py-1 text-[10px] font-semibold transition-colors",
-                                    selected
-                                      ? "border-primary bg-primary/15 text-primary"
-                                      : "border-border/70 bg-background text-muted-foreground hover:text-foreground",
-                                  )}
+                                  onClick={() => {
+                                    setRejectingId(null);
+                                    setRejectReason("");
+                                  }}
+                                  disabled={isReplacing}
+                                  className="rounded-lg p-1 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
                                 >
-                                  {chip}
+                                  <X className="h-3.5 w-3.5" />
                                 </button>
-                              );
-                            })}
-                          </div>
+                              </div>
 
-                          <input
-                            type="text"
-                            value={rejectReason}
-                            onChange={(e) => setRejectReason(e.target.value)}
-                            placeholder={
-                              isArabic
-                                ? "أو اكتب السبب هنا..."
-                                : "Or type your reason..."
-                            }
-                            className="w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
-                          />
+                              <div className="flex flex-wrap gap-1.5">
+                                {quickRejectReasons.map((chip) => {
+                                  const selected = rejectReason === chip;
+                                  return (
+                                    <button
+                                      key={chip}
+                                      type="button"
+                                      onClick={() => setRejectReason(chip)}
+                                      className={cn(
+                                        "rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-all cursor-pointer",
+                                        selected
+                                          ? "border-primary bg-primary/10 text-primary font-semibold"
+                                          : "border-border/70 bg-background text-muted-foreground hover:text-foreground hover:border-border",
+                                      )}
+                                    >
+                                      {chip}
+                                    </button>
+                                  );
+                                })}
+                              </div>
 
-                          <div className="flex items-center gap-1.5 pt-0.5">
-                            <button
-                              type="button"
-                              onClick={() => handleRejectSuggestion(suggestion)}
-                              disabled={isReplacing || !rejectReason.trim()}
-                              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary py-1.5 text-[11px] font-bold text-primary-foreground shadow-xs transition hover:opacity-90 active:scale-[0.98] disabled:opacity-50"
-                            >
-                              {isReplacing ? (
-                                <Loader2 className="h-3 w-3 animate-spin" />
-                              ) : (
-                                <RefreshCw className="h-3 w-3" />
-                              )}
-                              <span>
-                                {isArabic
-                                  ? "استبدال بمقترح أنسب"
-                                  : "Replace with better"}
-                              </span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setRejectingId(null);
-                                setRejectReason("");
-                              }}
-                              disabled={isReplacing}
-                              className="rounded-lg border border-border bg-muted px-2.5 py-1.5 text-[11px] font-semibold text-muted-foreground transition hover:opacity-90"
-                            >
-                              {isArabic ? "إلغاء" : "Cancel"}
-                            </button>
-                          </div>
+                              <input
+                                type="text"
+                                value={rejectReason}
+                                onChange={(e) => setRejectReason(e.target.value)}
+                                placeholder={
+                                  isArabic
+                                    ? "أو اكتب السبب هنا..."
+                                    : "Or type your reason..."
+                                }
+                                className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                              />
+
+                              <div className="flex items-center gap-2 pt-1">
+                                <button
+                                  type="button"
+                                  onClick={() => handleRejectSuggestion(suggestion)}
+                                  disabled={isReplacing || !rejectReason.trim()}
+                                  className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-primary py-2 px-3 text-xs font-bold text-primary-foreground shadow-xs transition-all hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+                                >
+                                  {isReplacing ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  ) : (
+                                    <RefreshCw className="h-3.5 w-3.5" />
+                                  )}
+                                  <span>
+                                    {isArabic
+                                      ? "استبدال بمقترح آخر"
+                                      : "Replace suggestion"}
+                                  </span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setRejectingId(null);
+                                    setRejectReason("");
+                                  }}
+                                  disabled={isReplacing}
+                                  className="rounded-xl border border-border bg-muted/60 px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground transition-all cursor-pointer"
+                                >
+                                  {isArabic ? "إلغاء" : "Cancel"}
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setClaimNote("");
+                                  setConfirmingSuggestion(suggestion);
+                                }}
+                                disabled={isClaiming || isReplacing}
+                                className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-primary py-2.5 px-3.5 text-xs font-bold text-primary-foreground shadow-xs transition-all hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+                              >
+                                {isClaiming ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <Check className="h-4 w-4" />
+                                )}
+                                <span>
+                                  {isArabic
+                                    ? `أنجزت هذا (+${suggestion.points} نقطة)`
+                                    : `Claim (+${suggestion.points} pts)`}
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setRejectingId(suggestion.id);
+                                  setRejectReason("");
+                                }}
+                                disabled={isClaiming || isReplacing}
+                                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border/70 bg-muted/40 hover:bg-muted px-3 py-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
+                                title={isArabic ? "استبدال المقترح" : "Replace suggestion"}
+                              >
+                                <RefreshCw className="h-3.5 w-3.5" />
+                                <span>{isArabic ? "استبدال" : "Replace"}</span>
+                              </button>
+                            </div>
+                          )}
                         </div>
-                      ) : (
-                        <>
-                          <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground font-medium">
-                            {suggestion.description ||
-                              suggestion.shortDescription}
-                          </p>
+                      </div>
+                    );
+                  })}
 
-                          <div className="mt-3 flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleClaimSuggested(suggestion)}
-                              disabled={isClaiming || isReplacing}
-                              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary py-1.5 px-2.5 text-[11px] font-bold text-primary-foreground shadow-xs transition hover:opacity-90 active:scale-[0.98] disabled:opacity-50"
-                            >
-                              {isClaiming ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              ) : (
-                                <Check className="h-3.5 w-3.5" />
-                              )}
-                              <span>
-                                {isArabic
-                                  ? "أنجزته (إضافة مباشرة)"
-                                  : "Completed (Add directly)"}
-                              </span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setRejectingId(suggestion.id);
-                                setRejectReason("");
-                              }}
-                              disabled={isClaiming || isReplacing}
-                              className="inline-flex items-center justify-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-[11px] font-semibold text-muted-foreground transition hover:bg-muted hover:text-foreground active:scale-[0.98] disabled:opacity-50"
-                            >
-                              <ThumbsDown className="h-3 w-3" />
-                              <span>{isArabic ? "رفض" : "Reject"}</span>
-                            </button>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-
-              {/* Skeleton card while loading initial suggestions */}
-              {loadingSuggestions && suggestions.length === 0 && (
-                <div className="flex flex-col justify-between rounded-xl border border-dashed border-border/70 bg-muted/15 p-3 min-h-[136px] animate-pulse">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <div className="h-8 w-8 rounded-lg bg-muted" />
-                      <div className="space-y-1.5">
-                        <div className="h-3 w-16 rounded bg-muted" />
-                        <div className="h-3.5 w-32 rounded bg-muted" />
+                  {/* Skeleton card while loading */}
+                  {loadingSuggestions && suggestions.length === 0 && (
+                    <div className="flex flex-col justify-between rounded-2xl border border-border/70 bg-card p-4 sm:p-5 min-h-[180px] animate-pulse">
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2">
+                          <div className="h-5 w-24 rounded-full bg-muted" />
+                          <div className="h-5 w-16 rounded-full bg-muted" />
+                        </div>
+                        <div className="h-5 w-16 rounded-full bg-muted" />
+                      </div>
+                      <div className="mt-3.5 space-y-2">
+                        <div className="h-5 w-3/4 rounded-md bg-muted" />
+                        <div className="h-4 w-full rounded-md bg-muted" />
+                        <div className="h-4 w-2/3 rounded-md bg-muted" />
+                      </div>
+                      <div className="mt-4 pt-3 border-t border-border/50 flex gap-2">
+                        <div className="h-9 flex-1 rounded-xl bg-muted" />
+                        <div className="h-9 w-20 rounded-xl bg-muted" />
                       </div>
                     </div>
-                    <div className="h-5 w-12 rounded-full bg-muted" />
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 2: COMPLETED MILESTONES HISTORY */}
+          {activeTab === "history" && (
+            <div>
+              {milestoneEvents.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-border/80 bg-muted/15 px-4 py-10 text-center">
+                  <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-muted/60 text-muted-foreground">
+                    <Trophy className="h-5 w-5" />
                   </div>
-                  <div className="mt-3 space-y-1.5 pt-2 border-t border-border/40">
-                    <div className="h-3 w-full rounded bg-muted" />
-                    <div className="h-3 w-3/4 rounded bg-muted" />
-                  </div>
+                  <h4 className="text-sm font-bold text-foreground">
+                    {isArabic ? "لا توجد إنجازات موثقة بعد" : "No completed milestones yet"}
+                  </h4>
+                  <p className="mt-1 text-xs text-muted-foreground max-w-sm mx-auto">
+                    {isArabic
+                      ? "عندما تكمل أحد المقترحات الكبرى، سيتم توثيقها هنا في سجلك مع نقاطها وتاريخ إنجازها."
+                      : "When you complete a major milestone, it will be recorded here in your achievements log."}
+                  </p>
+                  {suggestions.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("suggestions")}
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted transition cursor-pointer"
+                    >
+                      <Sparkles className="h-3.5 w-3.5 text-primary" />
+                      <span>
+                        {isArabic ? "عرض المقترحات المتاحة" : "View available suggestions"}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div
+                  className={cn(
+                    "grid gap-3.5",
+                    milestoneEvents.length === 1
+                      ? "grid-cols-1"
+                      : "grid-cols-1 md:grid-cols-2 xl:grid-cols-3",
+                  )}
+                >
+                  {milestoneEvents.map((event, index) => {
+                    const actorIsMe = event.actor === "me";
+                    const logId =
+                      event.logId || `${event.actor}-${event.createdAt}-${index}`;
+                    const accentKey = normalizeAccentColor(
+                      event.milestone!.accentColor,
+                    );
+                    const accent = accentConfig[accentKey];
+                    const isConfirmDelete = confirmDeleteId === logId;
+                    const isBusy = busyId === logId;
+                    const displayDesc =
+                      event.milestone!.short_description?.trim() ||
+                      event.milestone!.description;
+                    const isEditingThisCard = editMode?.logId === logId;
+                    const milestoneActionsMenu =
+                      actorIsMe && event.logId ? (
+                        <DropdownMenu dir={isArabic ? "rtl" : "ltr"}>
+                          <DropdownMenuTrigger asChild>
+                            <button
+                              type="button"
+                              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-muted/60 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
+                              aria-label={
+                                isArabic ? "خيارات الإنجاز" : "Milestone options"
+                              }
+                            >
+                              <MoreVertical className="h-3.5 w-3.5" />
+                            </button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent
+                            align={isArabic ? "start" : "end"}
+                            side="bottom"
+                            className="w-52 text-start"
+                          >
+                            <DropdownMenuItem
+                              onClick={() =>
+                                setEditMode({
+                                  logId,
+                                  field: "name",
+                                  value: event.milestone!.name,
+                                })
+                              }
+                              className="cursor-pointer"
+                            >
+                              <Pencil className="h-4 w-4" />
+                              <span>{isArabic ? "تعديل الاسم" : "Edit name"}</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() =>
+                                setEditMode({
+                                  logId,
+                                  field: "description",
+                                  value: event.milestone!.description,
+                                })
+                              }
+                              className="cursor-pointer"
+                            >
+                              <FileText className="h-4 w-4" />
+                              <span>{isArabic ? "تعديل الوصف" : "Edit text"}</span>
+                            </DropdownMenuItem>
+                            <div className="px-2 py-1.5 sm:hidden">
+                              <div className="mb-1.5 flex items-center gap-2 text-xs text-muted-foreground">
+                                <Palette className="h-3.5 w-3.5" />
+                                <span>
+                                  {isArabic ? "تغيير اللون" : "Change color"}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between gap-1.5">
+                                {(Object.keys(accentConfig) as AccentColor[]).map(
+                                  (color) => {
+                                    const option = accentConfig[color];
+                                    return (
+                                      <button
+                                        key={color}
+                                        type="button"
+                                        onClick={() =>
+                                          handlePatch(logId, { accentColor: color })
+                                        }
+                                        className="flex h-7 w-7 items-center justify-center rounded-full border border-border/70 bg-muted/40 active:scale-95"
+                                        title={
+                                          isArabic
+                                            ? option.label.ar
+                                            : option.label.en
+                                        }
+                                      >
+                                        <span
+                                          className={cn(
+                                            "h-4 w-4 rounded-full ring-1 ring-black/10",
+                                            option.swatch,
+                                          )}
+                                        />
+                                      </button>
+                                    );
+                                  },
+                                )}
+                              </div>
+                            </div>
+                            <div className="hidden sm:block">
+                              <DropdownMenuSub>
+                                <DropdownMenuSubTrigger className="cursor-pointer">
+                                  <Palette className="h-4 w-4" />
+                                  <span>
+                                    {isArabic ? "تغيير اللون" : "Change color"}
+                                  </span>
+                                </DropdownMenuSubTrigger>
+                                <DropdownMenuSubContent
+                                  className="w-44 text-start"
+                                >
+                                  {(Object.keys(accentConfig) as AccentColor[]).map(
+                                    (color) => {
+                                      const option = accentConfig[color];
+                                      return (
+                                        <DropdownMenuItem
+                                          key={color}
+                                          onClick={() =>
+                                            handlePatch(logId, {
+                                              accentColor: color,
+                                            })
+                                          }
+                                          className="cursor-pointer"
+                                        >
+                                          <span
+                                            className={cn(
+                                              "h-3.5 w-3.5 rounded-full ring-1 ring-black/10",
+                                              option.swatch,
+                                            )}
+                                          />
+                                          <span>
+                                            {isArabic
+                                              ? option.label.ar
+                                              : option.label.en}
+                                          </span>
+                                        </DropdownMenuItem>
+                                      );
+                                    },
+                                  )}
+                                </DropdownMenuSubContent>
+                              </DropdownMenuSub>
+                            </div>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              onClick={() => setConfirmDeleteId(logId)}
+                              variant="destructive"
+                              className="cursor-pointer"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              <span>{isArabic ? "حذف" : "Delete"}</span>
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      ) : null;
+
+                    return (
+                      <div
+                        key={logId}
+                        className={cn(
+                          "group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border/80 bg-background/80 hover:bg-background p-4 sm:p-5 shadow-xs transition-all duration-200 hover:shadow-sm",
+                          accent.border,
+                          isConfirmDelete && "min-h-[160px]",
+                        )}
+                      >
+                        {/* Delete confirm overlay */}
+                        {isConfirmDelete && (
+                          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2.5 rounded-2xl bg-background/95 backdrop-blur-xs p-4 text-center animate-in fade-in duration-200">
+                            <AlertTriangle className="h-6 w-6 text-destructive" />
+                            <p className="max-w-60 text-xs font-bold leading-relaxed text-foreground">
+                              {isArabic
+                                ? "حذف هذا الإنجاز؟ سيتم خصم نقاطه من الهدف."
+                                : "Delete this achievement? Its points will be deducted."}
+                            </p>
+                            <div className="flex w-full max-w-60 gap-2">
+                              <button
+                                onClick={() => setConfirmDeleteId(null)}
+                                disabled={isBusy}
+                                className="flex-1 h-10 sm:h-9 flex items-center justify-center rounded-xl border border-border bg-muted text-xs font-semibold text-muted-foreground transition hover:opacity-90 active:scale-[0.98] touch-manipulation cursor-pointer"
+                              >
+                                {isArabic ? "إلغاء" : "Cancel"}
+                              </button>
+                              <button
+                                onClick={() =>
+                                  event.logId && handleDelete(event.logId)
+                                }
+                                disabled={isBusy}
+                                className="flex flex-1 h-10 sm:h-9 items-center justify-center rounded-xl bg-destructive text-xs font-bold text-destructive-foreground transition hover:opacity-90 active:scale-[0.98] touch-manipulation cursor-pointer"
+                              >
+                                {isBusy ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : isArabic ? (
+                                  "حذف"
+                                ) : (
+                                  "Delete"
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        <div>
+                          {/* Top Bar: Badge + Date + Points */}
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 flex-wrap min-w-0">
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                                <Trophy className="h-3 w-3" />
+                                <span>{isArabic ? "إنجاز موثّق" : "Completed"}</span>
+                              </span>
+                              <span className="text-[11px] text-muted-foreground font-medium">
+                                {formatNumericDate(event.createdAt, isArabic ? "ar" : "en")} · {formatTime(event.createdAt, isArabic ? "ar" : "en")}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 border border-primary/20 px-2.5 py-0.5 text-[11px] font-bold text-primary tabular-nums">
+                                <Sparkles className="h-2.5 w-2.5" />
+                                <span>
+                                  +{Intl.NumberFormat("en").format(event.points)} {isArabic ? "نقطة" : "pts"}
+                                </span>
+                              </span>
+                              {milestoneActionsMenu}
+                            </div>
+                          </div>
+
+                          {/* Title & Description */}
+                          <div className="mt-3">
+                            <h4 className="text-sm font-bold text-foreground leading-snug">
+                              {event.milestone!.name}
+                            </h4>
+                            {displayDesc && (
+                              <div className="mt-2 pt-2 border-t border-border/40">
+                                {isEditingThisCard ? (
+                                  <InlineEditor
+                                    mode={editMode!}
+                                    isArabic={isArabic}
+                                    onCancel={() => setEditMode(null)}
+                                    onSave={(value) =>
+                                      event.logId &&
+                                      handlePatch(event.logId, {
+                                        [editMode!.field]: value,
+                                      })
+                                    }
+                                    isBusy={isBusy}
+                                  />
+                                ) : (
+                                  <p className="text-xs leading-relaxed text-muted-foreground font-normal whitespace-pre-line">
+                                    {displayDesc}
+                                  </p>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
           )}
         </div>
       )}
+
+      {/* Confirmation Dialog for Claiming a Milestone */}
+      <Dialog
+        open={confirmingSuggestion !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setConfirmingSuggestion(null);
+            setClaimNote("");
+          }
+        }}
+      >
+        <DialogContent
+          className="w-[calc(100vw-2rem)] sm:max-w-md rounded-2xl p-5"
+          dir={isArabic ? "rtl" : "ltr"}
+        >
+          {confirmingSuggestion && (
+            <div className="space-y-4">
+              <DialogHeader>
+                <div className="flex items-center gap-2">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                    <Trophy className="h-4.5 w-4.5" />
+                  </span>
+                  <div>
+                    <DialogTitle className="text-sm sm:text-base font-bold text-foreground">
+                      {isArabic ? "توثيق إنجاز المحطة" : "Confirm Milestone Completion"}
+                    </DialogTitle>
+                    <DialogDescription className="text-xs text-muted-foreground mt-0.5">
+                      {isArabic
+                        ? `سيتم احتساب +${confirmingSuggestion.points} نقطة وإضافتها فوراً لسجلك`
+                        : `You will earn +${confirmingSuggestion.points} points`}
+                    </DialogDescription>
+                  </div>
+                </div>
+              </DialogHeader>
+
+              <div className="rounded-xl border border-border/70 bg-muted/30 p-3.5 space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center rounded-full bg-primary/10 border border-primary/20 px-2 py-0.5 text-[10.5px] font-bold text-primary">
+                    {getTierLabel(confirmingSuggestion.tier, isArabic)}
+                  </span>
+                  <span className="text-xs font-bold text-foreground">
+                    {confirmingSuggestion.name}
+                  </span>
+                </div>
+                {(confirmingSuggestion.description || confirmingSuggestion.shortDescription) && (
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {confirmingSuggestion.description || confirmingSuggestion.shortDescription}
+                  </p>
+                )}
+              </div>
+
+              {/* Optional user note */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-foreground block">
+                  {isArabic ? "ملاحظة أو تفصيل الإنجاز (اختياري):" : "Add note (optional):"}
+                </label>
+                <textarea
+                  value={claimNote}
+                  onChange={(e) => setClaimNote(e.target.value)}
+                  placeholder={
+                    isArabic
+                      ? "أضف أي تفاصيل أو رابط أو كيف حققت هذا الإنجاز..."
+                      : "Add any details or link about this accomplishment..."
+                  }
+                  rows={2}
+                  className="w-full rounded-xl border border-border bg-background p-2.5 text-base sm:text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary resize-none"
+                />
+              </div>
+
+              {/* Actions */}
+              <div className="flex items-center gap-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:pb-0">
+                <button
+                  type="button"
+                  onClick={() => handleClaimSuggested(confirmingSuggestion, claimNote)}
+                  disabled={claimingId === confirmingSuggestion.id}
+                  className="flex flex-1 h-10 sm:h-9.5 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground shadow-xs transition-all hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50 touch-manipulation cursor-pointer"
+                >
+                  {claimingId === confirmingSuggestion.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Check className="h-4 w-4" />
+                  )}
+                  <span>
+                    {isArabic
+                      ? `نعم، أنجزته (+${confirmingSuggestion.points} نقطة)`
+                      : `Yes, I completed this`}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmingSuggestion(null);
+                    setClaimNote("");
+                  }}
+                  disabled={claimingId === confirmingSuggestion.id}
+                  className="h-10 sm:h-9.5 rounded-xl border border-border bg-muted/60 px-4 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground transition-all touch-manipulation cursor-pointer"
+                >
+                  {isArabic ? "إلغاء" : "Cancel"}
+                </button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

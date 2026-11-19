@@ -1,16 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { persistGoalWithTaskTree } from "../goal-persistence.ts";
 
 test("persistGoalWithTaskTree successfully inserts goal and tasks", async () => {
-    let insertedGoal: any = null;
-    let insertedSubRows: any[] = [];
+    let insertedGoal: Record<string, unknown> | null = null;
+    let insertedSubRows: Array<Record<string, unknown>> = [];
 
     const mockSupabase = {
         from: (table: string) => {
             if (table === "goals") {
                 return {
-                    insert: (payload: any) => ({
+                    insert: (payload: Record<string, unknown>) => ({
                         select: () => ({
                             single: async () => {
                                 insertedGoal = { id: "goal_123", ...payload };
@@ -22,7 +23,7 @@ test("persistGoalWithTaskTree successfully inserts goal and tasks", async () => 
             }
             if (table === "sub_layers") {
                 return {
-                    insert: async (rows: any[]) => {
+                    insert: async (rows: Array<Record<string, unknown>>) => {
                         insertedSubRows = rows;
                         return { error: null };
                     },
@@ -33,7 +34,7 @@ test("persistGoalWithTaskTree successfully inserts goal and tasks", async () => 
     };
 
     const result = await persistGoalWithTaskTree({
-        supabaseClient: mockSupabase,
+        supabaseClient: mockSupabase as unknown as SupabaseClient,
         userId: "user_1",
         title: "Test Goal",
         targetPoints: 1000,
@@ -51,7 +52,7 @@ test("persistGoalWithTaskTree successfully inserts goal and tasks", async () => 
 
     assert.equal(result.goal.id, "goal_123");
     assert.equal(result.tasksCount, 1);
-    assert.equal(insertedGoal.title, "Test Goal");
+    assert.equal((insertedGoal as Record<string, unknown> | null)?.title, "Test Goal");
     assert.equal(insertedSubRows.length, 1);
     assert.equal(insertedSubRows[0].goal_id, "goal_123");
     assert.equal(insertedSubRows[0].task_description, "Run 5km");
@@ -65,7 +66,7 @@ test("persistGoalWithTaskTree rolls back goal when tasks insertion fails", async
         from: (table: string) => {
             if (table === "goals") {
                 return {
-                    insert: (payload: any) => ({
+                    insert: (payload: Record<string, unknown>) => ({
                         select: () => ({
                             single: async () => ({
                                 data: { id: "goal_to_rollback", ...payload },
@@ -74,8 +75,8 @@ test("persistGoalWithTaskTree rolls back goal when tasks insertion fails", async
                         }),
                     }),
                     delete: () => ({
-                        eq: async (col: string, val: any) => {
-                            if (col === "id") deletedGoalId = val;
+                        eq: async (col: string, val: unknown) => {
+                            if (col === "id") deletedGoalId = val as string;
                             return { error: null };
                         },
                     }),
@@ -95,7 +96,7 @@ test("persistGoalWithTaskTree rolls back goal when tasks insertion fails", async
     await assert.rejects(
         async () => {
             await persistGoalWithTaskTree({
-                supabaseClient: mockSupabase,
+                supabaseClient: mockSupabase as unknown as SupabaseClient,
                 userId: "user_1",
                 title: "Rollback Goal",
                 targetPoints: 500,
@@ -111,13 +112,13 @@ test("persistGoalWithTaskTree rolls back goal when tasks insertion fails", async
 
 test("persistGoalWithTaskTree retries without schedule_days if column error occurs", async () => {
     let attempts = 0;
-    let finalInsertedRows: any[] = [];
+    let finalInsertedRows: Array<Record<string, unknown>> = [];
 
     const mockSupabase = {
         from: (table: string) => {
             if (table === "goals") {
                 return {
-                    insert: (payload: any) => ({
+                    insert: (payload: Record<string, unknown>) => ({
                         select: () => ({
                             single: async () => ({
                                 data: { id: "goal_retry", ...payload },
@@ -129,7 +130,7 @@ test("persistGoalWithTaskTree retries without schedule_days if column error occu
             }
             if (table === "sub_layers") {
                 return {
-                    insert: async (rows: any[]) => {
+                    insert: async (rows: Array<Record<string, unknown>>) => {
                         attempts++;
                         if (attempts === 1) {
                             return { error: new Error("column schedule_days does not exist") };
@@ -144,7 +145,7 @@ test("persistGoalWithTaskTree retries without schedule_days if column error occu
     };
 
     const result = await persistGoalWithTaskTree({
-        supabaseClient: mockSupabase,
+        supabaseClient: mockSupabase as unknown as SupabaseClient,
         userId: "user_1",
         title: "Retry Goal",
         targetPoints: 500,
@@ -170,7 +171,7 @@ test("persistGoalWithTaskTree rolls back goal when sub_layers throws unexpected 
         from: (table: string) => {
             if (table === "goals") {
                 return {
-                    insert: (payload: any) => ({
+                    insert: (payload: Record<string, unknown>) => ({
                         select: () => ({
                             single: async () => ({
                                 data: { id: "goal_to_rollback_on_throw", ...payload },
@@ -179,8 +180,8 @@ test("persistGoalWithTaskTree rolls back goal when sub_layers throws unexpected 
                         }),
                     }),
                     delete: () => ({
-                        eq: async (col: string, val: any) => {
-                            if (col === "id") deletedGoalId = val;
+                        eq: async (col: string, val: unknown) => {
+                            if (col === "id") deletedGoalId = val as string;
                             return { error: null };
                         },
                     }),
@@ -200,7 +201,7 @@ test("persistGoalWithTaskTree rolls back goal when sub_layers throws unexpected 
     await assert.rejects(
         async () => {
             await persistGoalWithTaskTree({
-                supabaseClient: mockSupabase,
+                supabaseClient: mockSupabase as unknown as SupabaseClient,
                 userId: "user_1",
                 title: "Rollback On Throw Goal",
                 targetPoints: 500,

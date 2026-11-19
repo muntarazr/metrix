@@ -1,12 +1,13 @@
 "use client";
 
-import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useState, type ReactElement } from "react";
 import {
   Area,
   AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
+  LabelList,
   Line,
   LineChart,
   XAxis,
@@ -112,24 +113,15 @@ export default function GrowthChart({
   const [timeRange, setTimeRange] = useState<TimeRange>("7d");
   const [chartType, setChartType] = useState<ChartType>("bar");
   const [isNarrowViewport, setIsNarrowViewport] = useState(false);
-  const didApplyMobileDefaultRange = useRef(false);
   const gradientId = useId().replace(/:/g, "");
 
-  useLayoutEffect(() => {
+  useEffect(() => {
+    if (typeof window === "undefined") return;
     const mq = window.matchMedia("(max-width: 639px)");
     const apply = () => setIsNarrowViewport(mq.matches);
     apply();
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
-  }, []);
-
-  useLayoutEffect(() => {
-    if (didApplyMobileDefaultRange.current) return;
-    if (typeof window === "undefined") return;
-    if (window.matchMedia("(max-width: 639px)").matches) {
-      setTimeRange("7d");
-    }
-    didApplyMobileDefaultRange.current = true;
   }, []);
 
   const labels = {
@@ -200,8 +192,8 @@ export default function GrowthChart({
   const chartMargin = useMemo(
     () =>
       isArabic
-        ? { top: 8, right: 0, left: 10, bottom: 4 }
-        : { top: 8, right: 10, left: 0, bottom: 4 },
+        ? { top: 12, right: 0, left: 4, bottom: 2 }
+        : { top: 12, right: 4, left: 0, bottom: 2 },
     [isArabic],
   );
 
@@ -357,7 +349,7 @@ export default function GrowthChart({
     return 24;
   }, [bucketMode, chartData.length, isNarrowViewport]);
 
-  const yAxisWidth = isArabic ? 36 : 34;
+  const yAxisWidth = 24;
 
   const xAxisMetaByDate = useMemo(() => {
     const meta = new Map<string, { primary: string; secondary?: string }>();
@@ -421,13 +413,13 @@ export default function GrowthChart({
               : "text-[10px] sm:text-[11px]",
           )}
         >
-          <tspan x={0} dy={10}>
+          <tspan x={0} dy={14}>
             {primary}
           </tspan>
           {secondary ? (
             <tspan
               x={index === 0 && x < 24 ? 6 : 0}
-              dy={isDenseDayMode ? 10 : 12}
+              dy={isDenseDayMode ? 11 : 13}
               className={cn(
                 "opacity-75 font-normal",
                 isDenseDayMode
@@ -443,7 +435,7 @@ export default function GrowthChart({
     );
   };
 
-  const xAxisHeight = bucketMode === "day" ? 42 : 34;
+  const xAxisHeight = bucketMode === "day" ? 46 : 36;
   const chartViewportClass = fillHeight
     ? "aspect-auto h-full min-h-[178px] w-full shrink-0 flex-1 sm:min-h-[188px] md:min-h-[240px] lg:min-h-[262px]"
     : "aspect-auto h-[180px] w-full shrink-0 sm:h-[196px] lg:h-[208px]";
@@ -454,7 +446,7 @@ export default function GrowthChart({
   const containerClass = cn(
     embedded
       ? "rounded-none border-0 bg-transparent p-0 shadow-none ring-0 hover:bg-transparent"
-      : cn("relative flex flex-col overflow-hidden rounded-xl sm:rounded-2xl p-2 min-[360px]:p-2.5 sm:p-3", PANEL_SURFACE),
+      : cn("relative flex flex-col overflow-hidden rounded-xl sm:rounded-2xl p-2 sm:p-2.5", PANEL_SURFACE),
     fillHeight && "h-full min-h-0",
     className,
   );
@@ -479,6 +471,72 @@ export default function GrowthChart({
     },
     { key: "area", label: t.areaChart, icon: <Layers className="h-3 w-3" /> },
   ];
+
+  interface ChartDotProps {
+    cx?: number;
+    cy?: number;
+    key?: string;
+    payload?: { points?: number };
+  }
+
+  const renderChartDot = (props: ChartDotProps): ReactElement<SVGElement> => {
+    if (!props || typeof props.cx !== "number" || typeof props.cy !== "number") {
+      return <g key={props?.key || "empty-dot"} />;
+    }
+    const points = props.payload?.points ?? 0;
+    const hasPoints = points > 0;
+    if (!hasPoints && !showDots) {
+      return <g key={`empty-${props.cx}-${props.cy}`} />;
+    }
+    return (
+      <circle
+        key={`dot-${props.cx}-${props.cy}`}
+        cx={props.cx}
+        cy={props.cy}
+        r={hasPoints ? (chartData.length > 20 ? 3 : 3.5) : 1.75}
+        fill="var(--color-points)"
+        stroke="var(--background)"
+        strokeWidth={1.5}
+      />
+    );
+  };
+
+  const renderBarLabel = (props: {
+    x?: number | string;
+    y?: number | string;
+    width?: number | string;
+    value?: unknown;
+  }) => {
+    const rawVal = typeof props.value === "number" ? props.value : Number(props.value || 0);
+    const numX = typeof props.x === "number" ? props.x : Number(props.x || 0);
+    const numY = typeof props.y === "number" ? props.y : Number(props.y || 0);
+    const numW = typeof props.width === "number" ? props.width : Number(props.width || 0);
+
+    if (!rawVal || rawVal <= 0 || !numW) return <g />;
+
+    if (chartData.length > 14) {
+      return (
+        <circle
+          cx={numX + numW / 2}
+          cy={Math.max(numY - 4, 3)}
+          r={2}
+          fill="var(--color-points)"
+          className="opacity-90"
+        />
+      );
+    }
+
+    return (
+      <text
+        x={numX + numW / 2}
+        y={Math.max(numY - 4, 9)}
+        textAnchor="middle"
+        className="fill-muted-foreground font-semibold text-[9px] sm:text-[10px] tabular-nums select-none"
+      >
+        {rawVal}
+      </text>
+    );
+  };
 
   const renderChart = () => {
     const tooltipContent = (
@@ -513,11 +571,11 @@ export default function GrowthChart({
               orientation={isArabic ? "right" : "left"}
               tickLine={false}
               axisLine={false}
-              tickMargin={6}
+              tickMargin={3}
               width={yAxisWidth}
               allowDecimals={false}
               tickCount={5}
-              className="text-[10.5px] sm:text-[11px] font-medium fill-muted-foreground tabular-nums"
+              className="text-[10px] sm:text-[10.5px] font-medium fill-muted-foreground tabular-nums"
               tickFormatter={(value: number) => formatNumber(value)}
             />
             <ChartTooltip
@@ -529,16 +587,7 @@ export default function GrowthChart({
               type="monotone"
               stroke="var(--color-points)"
               strokeWidth={2.75}
-              dot={
-                showDots
-                  ? {
-                      fill: "var(--color-points)",
-                      r: 3.5,
-                      strokeWidth: 2,
-                      stroke: "var(--background)",
-                    }
-                  : false
-              }
+              dot={renderChartDot}
               activeDot={{
                 r: 5,
                 strokeWidth: 2,
@@ -591,11 +640,11 @@ export default function GrowthChart({
               orientation={isArabic ? "right" : "left"}
               tickLine={false}
               axisLine={false}
-              tickMargin={6}
+              tickMargin={3}
               width={yAxisWidth}
               allowDecimals={false}
               tickCount={5}
-              className="text-[10.5px] sm:text-[11px] font-medium fill-muted-foreground tabular-nums"
+              className="text-[10px] sm:text-[10.5px] font-medium fill-muted-foreground tabular-nums"
               tickFormatter={(value: number) => formatNumber(value)}
             />
             <ChartTooltip
@@ -608,16 +657,7 @@ export default function GrowthChart({
               stroke="var(--color-points)"
               strokeWidth={2.5}
               fill={`url(#growth-gradient-${gradientId})`}
-              dot={
-                showDots
-                  ? {
-                      fill: "var(--color-points)",
-                      r: 3,
-                      strokeWidth: 2,
-                      stroke: "var(--background)",
-                    }
-                  : false
-              }
+              dot={renderChartDot}
               activeDot={{
                 r: 5,
                 strokeWidth: 2,
@@ -651,11 +691,11 @@ export default function GrowthChart({
               orientation={isArabic ? "right" : "left"}
               tickLine={false}
               axisLine={false}
-              tickMargin={6}
+              tickMargin={3}
               width={yAxisWidth}
               allowDecimals={false}
               tickCount={5}
-              className="text-[10.5px] sm:text-[11px] font-medium fill-muted-foreground tabular-nums"
+              className="text-[10px] sm:text-[10.5px] font-medium fill-muted-foreground tabular-nums"
               tickFormatter={(value: number) => formatNumber(value)}
             />
             <ChartTooltip
@@ -667,7 +707,9 @@ export default function GrowthChart({
               fill="var(--color-points)"
               radius={[8, 8, 2, 2]}
               maxBarSize={maxBarSize}
-            />
+            >
+              <LabelList dataKey="points" content={renderBarLabel} />
+            </Bar>
           </BarChart>
         );
     }
@@ -684,7 +726,7 @@ export default function GrowthChart({
             role="tablist"
             aria-label={isArabic ? "النطاق الزمني" : "Time range"}
           >
-            <div className="inline-flex w-max shrink-0 gap-0.5 rounded-lg border border-border/70 bg-muted/60 p-0.5 shadow-xs">
+            <div className="inline-flex w-max shrink-0 gap-0.5 rounded-lg border border-border/50 bg-muted/60 p-0.5 shadow-xs">
               {timeRangeOptions.map((option) => (
                 <button
                   key={option.key}
@@ -693,13 +735,13 @@ export default function GrowthChart({
                   onClick={() => setTimeRange(option.key)}
                   aria-selected={timeRange === option.key}
                   className={cn(
-                    "h-6 min-[380px]:h-6.5 sm:h-7 whitespace-nowrap rounded-md px-1.5 min-[380px]:px-2 sm:px-2.5 text-[10px] sm:text-[11px] font-medium leading-none transition-all duration-150 cursor-pointer active:scale-95 touch-manipulation select-none",
+                    "h-6.5 min-[380px]:h-7 sm:h-7.5 whitespace-nowrap rounded-md px-1.5 min-[380px]:px-2 sm:px-2.5 text-[10px] sm:text-[11px] font-medium leading-none transition-all duration-150 cursor-pointer active:scale-[0.98] touch-manipulation select-none outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background",
                     isArabic
                       ? "min-w-[2rem] sm:min-w-[2.5rem] tracking-normal"
                       : "min-w-[2rem] sm:min-w-[2.25rem] tabular-nums",
                     timeRange === option.key
-                      ? "bg-card text-foreground border border-border/70 shadow-xs"
-                      : "text-muted-foreground hover:text-foreground",
+                      ? "bg-card text-foreground font-semibold border border-border/50 shadow-xs"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted/30",
                   )}
                 >
                   {option.label}
@@ -708,7 +750,7 @@ export default function GrowthChart({
             </div>
           </div>
 
-          <div className="inline-flex shrink-0 rounded-lg border border-border/70 bg-muted/60 p-0.5 shadow-xs">
+          <div className="inline-flex shrink-0 rounded-lg border border-border/50 bg-muted/60 p-0.5 shadow-xs">
             {chartTypeOptions.map((option) => (
               <button
                 key={option.key}
@@ -717,10 +759,10 @@ export default function GrowthChart({
                 aria-pressed={chartType === option.key}
                 aria-label={option.label}
                 className={cn(
-                  "flex h-6 w-6 min-[380px]:h-6.5 min-[380px]:w-6.5 sm:h-7 sm:w-7 items-center justify-center rounded-md transition-all duration-150 cursor-pointer active:scale-95",
+                  "flex h-6.5 w-6.5 min-[380px]:h-7 min-[380px]:w-7 sm:h-7.5 sm:w-7.5 items-center justify-center rounded-md transition-all duration-150 cursor-pointer active:scale-[0.98] touch-manipulation select-none outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background",
                   chartType === option.key
-                    ? "bg-card text-foreground border border-border/70 shadow-xs"
-                    : "text-muted-foreground hover:text-foreground",
+                    ? "bg-card text-foreground border border-border/50 shadow-xs"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/30",
                 )}
                 title={option.label}
               >
@@ -732,7 +774,7 @@ export default function GrowthChart({
       </div>
 
       <div className="mt-1 flex flex-1 min-h-0">
-        <div className="flex flex-col w-full min-w-0 flex-1 min-h-0 overflow-hidden rounded-xl border border-border/45 bg-muted/12 p-1 min-[360px]:p-1.5 sm:p-2 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)]">
+        <div className="flex flex-col w-full min-w-0 flex-1 min-h-0 overflow-hidden rounded-xl border border-border/45 bg-muted/12 px-1 py-1 sm:px-1.5 sm:py-1.5 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)]">
           {chartData.length === 0 ? (
             <div
               className={cn(

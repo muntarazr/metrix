@@ -35,13 +35,13 @@ const DockItem = ({ icon: Icon, label, isActive, onClick }: DockItemProps) => {
                         data-goo-item=""
                         data-goo-active={isActive ? 'true' : 'false'}
                         className={cn(
-                              "group relative flex h-9 w-9 min-[360px]:h-10 min-[360px]:w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl transition-all ease-out cursor-pointer select-none touch-manipulation",
+                              "group relative flex h-9 w-9 min-[360px]:h-10 min-[360px]:w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl transition-all ease-out cursor-pointer select-none touch-manipulation outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
                               gooey ? "duration-300" : "duration-150 active:scale-95",
                               isActive
                                   ? gooey
                                       ? "border border-transparent bg-transparent text-primary-foreground"
                                       : "bg-primary text-primary-foreground shadow-xs shadow-primary/25 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)]"
-                                  : "bg-card text-muted-foreground border border-border/70 shadow-xs hover:bg-muted/80 hover:text-foreground"
+                                  : "bg-card text-muted-foreground border border-border/70 shadow-xs hover:bg-muted/80 hover:text-foreground hover:border-border"
                         )}
                     >
                         {/* z-30 keeps the icon above the gooey canvas (z-20) */}
@@ -92,13 +92,13 @@ export default function OrbitDock({
 
     return (
         <GooeyContext.Provider value={gooey}>
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex h-[calc(4.5rem+env(safe-area-inset-bottom))] w-full items-end justify-center px-1.5 pb-[calc(0.35rem+env(safe-area-inset-bottom))] transition-all duration-500 sm:h-[calc(6rem+env(safe-area-inset-bottom))] sm:px-2 sm:pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:inset-x-auto lg:bottom-auto lg:left-6 lg:top-1/2 lg:h-auto lg:w-auto lg:max-w-none lg:-translate-y-1/2 lg:px-0 lg:pb-0 rtl:lg:left-auto rtl:lg:right-6 rtl:lg:translate-x-0">
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex h-[calc(4.5rem+env(safe-area-inset-bottom))] w-full items-end justify-center px-1.5 pb-[calc(0.35rem+env(safe-area-inset-bottom))] transition-all duration-500 sm:h-[calc(6rem+env(safe-area-inset-bottom))] sm:px-2 sm:pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:inset-x-auto lg:bottom-auto lg:start-6 lg:top-1/2 lg:h-auto lg:w-auto lg:max-w-none lg:-translate-y-1/2 lg:px-0 lg:pb-0">
             <div ref={dockRef} className="pointer-events-auto relative flex w-auto max-w-full items-center gap-1 sm:gap-2.5 overflow-x-auto rounded-2xl border border-border/70 bg-card/95 px-1.5 py-1.5 min-[360px]:px-2 min-[360px]:py-2 shadow-md backdrop-blur-xl transition-all duration-300 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden min-[400px]:gap-2 min-[400px]:px-2.5 sm:justify-start sm:px-3 sm:pb-2.5 sm:pt-2 lg:max-h-[calc(100dvh-4rem)] lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:px-2 lg:py-2.5">
                 <GooeyIndicator containerRef={dockRef} onSupportChange={setGooey} />
 
                 <DockItem
                     icon={Home}
-                    label={language === 'ar' ? 'الرئيسية' : 'Home'}
+                    label={t.orbitHome}
                     isActive={activeTab === 'home'}
                     onClick={() => handleTabChange('home')}
                 />

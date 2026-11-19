@@ -62,7 +62,7 @@ export class PlanArchitectService {
   static async investigateGoal(
     goalText: string,
     previousContext: Record<string, string> = {},
-    structuredInput: any = null,
+    structuredInput: Record<string, unknown> | null = null,
   ) {
     const safetyCheck = GeminiService.checkContentSafety(goalText);
     if (!safetyCheck.isSafe) {
@@ -165,6 +165,7 @@ USER GOAL:
 ${goalText}
 <<<END_USER_INPUT>>>
 
+TARGET_LANGUAGE: ${userLanguage === 'ar' ? 'Arabic' : 'English'}
 STRUCTURED_INPUT: ${JSON.stringify(structuredInput || {})}
 PREVIOUS_ANSWERS (${contextEntries.length} answers):
 ${formattedContext}
@@ -375,7 +376,7 @@ OUTPUT JSON ONLY:
     goal: string,
     answers: Record<string, string>,
     targetDeadline?: string,
-    structuredInput: any = null,
+    structuredInput: Record<string, unknown> | null = null,
   ): Promise<SequentialPlanOutput> {
     const safetyCheck = GeminiService.checkContentSafety(goal);
     if (!safetyCheck.isSafe) {
@@ -453,7 +454,7 @@ OUTPUT JSON ONLY:
     goal: string,
     answers: Record<string, string>,
     targetDeadline?: string,
-    structuredInput: any = null,
+    structuredInput: Record<string, unknown> | null = null,
   ): Promise<SequentialPlanOutput> {
     const userLanguage = GeminiService.detectLanguage(goal);
     const currentDate = new Date().toISOString().split('T')[0];
@@ -506,6 +507,7 @@ Current Date: ${currentDate}
 Goal: ${goal}
 Answers: ${JSON.stringify(answers)}
 Target Deadline: ${targetDeadline || 'None'}
+${structuredInput ? `Structured Context: ${JSON.stringify(structuredInput)}` : ''}
 `;
 
     const response = await GeminiService.callWithRetry(
@@ -634,15 +636,15 @@ TARGET DEADLINE: ${targetDeadline || 'Standard'}
       : allCurrentTasks;
 
     return {
-      tasks: newTasks.map((t: any, idx: number) => ({
-        id: t.id || `task_${idx + 1}`,
-        task: t.task || `Task ${idx + 1}`,
+      tasks: newTasks.map((t: Record<string, unknown>, idx: number) => ({
+        id: (t.id as string) || `task_${idx + 1}`,
+        task: (t.task as string) || `Task ${idx + 1}`,
         frequency: t.frequency === 'weekly' ? 'weekly' : 'daily',
-        schedule_days: t.schedule_days ?? null,
+        schedule_days: (t.schedule_days as number[] | null) ?? null,
         impact_weight: Math.max(1, Math.min(5, Number(t.impact_weight) || 3)),
         time_required_minutes: Math.max(5, Number(t.time_required_minutes) || 20),
-        completion_criteria: t.completion_criteria || '',
-        notes: t.notes || '',
+        completion_criteria: (t.completion_criteria as string) || '',
+        notes: (t.notes as string) || '',
       })),
       explanation: parsed.explanation || (userLanguage === 'ar' ? 'تمت إعادة موازنة وتنسيق كامل المهام لتناسب رغبتك وتضمن وصولك للهدف.' : 'Tasks rebalanced to match your directive.'),
       feasibility_verified: Boolean(parsed.feasibility_verified ?? true),

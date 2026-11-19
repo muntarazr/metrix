@@ -7,6 +7,7 @@ import { MainTaskCard, type TaskProgressInfo } from "../ReorderableTaskCards";
 import type { MainTask, SubTask } from "@/lib/task-hierarchy";
 import type { EditableTask } from "../TaskEditDialog";
 import type { TaskColorKey } from "@/lib/task-colors";
+import type { Translations } from "@/lib/translations";
 
 export interface FocusTaskListProps {
   loadingTasks: boolean;
@@ -16,7 +17,7 @@ export interface FocusTaskListProps {
   onToggleExpand: (mainId: string) => void;
   animatingId: string | null;
   isArabic: boolean;
-  t: any;
+  t: Translations;
   editingTaskId: string | null;
   editingText: string;
   isChecked: (taskId: string, frequency: string) => boolean;
@@ -58,13 +59,11 @@ export interface FocusTaskListProps {
     timeRequiredMinutes?: number | null;
     impactWeight?: number;
   }) => void;
-  onStartEditingTask: (taskId: string, description: string) => void;
   onCancelEditingTask: () => void;
   onRenameTask: (taskId: string) => void;
   onSetEditingText: (text: string) => void;
   onUpdateTaskWeight: (taskId: string, weight: number) => void;
   onOpenTaskEditor: (task: EditableTask) => void;
-  onToggleCheckin: (taskId: string, frequency: string) => void;
   setAddModalConfig: React.Dispatch<
     React.SetStateAction<{
       isOpen: boolean;
@@ -90,6 +89,7 @@ export interface FocusTaskListProps {
   onUpdateTaskScheduleDays?: (taskId: string, days: number[] | null) => Promise<void> | void;
   onUpdateTaskIcon?: (taskId: string, icon: string) => void;
   onUpdateTaskColor?: (taskId: string, color: TaskColorKey | null) => void;
+  onToggleCheckin?: (taskId: string, frequency: string) => void;
 }
 
 export function FocusTaskList({
@@ -118,7 +118,6 @@ export function FocusTaskList({
   cancelLongPress,
   isLongPressTriggeredRef,
   onOpenFocusMode,
-  onStartEditingTask,
   onCancelEditingTask,
   onRenameTask,
   onSetEditingText,
@@ -126,11 +125,11 @@ export function FocusTaskList({
   onUpdateTaskIcon,
   onUpdateTaskColor,
   onOpenTaskEditor,
-  onToggleCheckin,
   setAddModalConfig,
   setCriteriaDialogTask,
   setTaskToDelete,
   onUpdateTaskScheduleDays,
+  onToggleCheckin,
 }: FocusTaskListProps) {
   // User manual expansion tracking
   const [userToggledMains, setUserToggledMains] = useState<Map<string, boolean>>(
@@ -172,7 +171,7 @@ export function FocusTaskList({
 
   if (hierarchyLength === 0) {
     return (
-      <div className="my-auto rounded-2xl border border-dashed border-border/70 bg-muted/12 py-10 px-6 sm:p-12 text-center">
+      <div className="my-2 sm:my-auto rounded-2xl border border-dashed border-border/70 bg-muted/12 py-8 sm:py-10 px-4 sm:px-6 md:p-12 text-center">
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary border border-primary/20 shadow-xs">
           <ListTodo className="h-5 w-5" />
         </div>
@@ -264,7 +263,6 @@ export function FocusTaskList({
               cancelLongPress={cancelLongPress}
               isLongPressTriggeredRef={isLongPressTriggeredRef}
               onOpenFocusMode={onOpenFocusMode}
-              onStartEditingTask={onStartEditingTask}
               onCancelEditingTask={onCancelEditingTask}
               onRenameTask={onRenameTask}
               onSetEditingText={onSetEditingText}
@@ -272,11 +270,10 @@ export function FocusTaskList({
               onUpdateTaskIcon={onUpdateTaskIcon}
               onUpdateTaskColor={onUpdateTaskColor}
               onOpenTaskEditor={onOpenTaskEditor}
-              onToggleCheckin={onToggleCheckin}
-              setAddModalConfig={setAddModalConfig}
               setCriteriaDialogTask={setCriteriaDialogTask}
               setTaskToDelete={setTaskToDelete}
               onUpdateTaskScheduleDays={onUpdateTaskScheduleDays}
+              onToggleCheckin={onToggleCheckin}
             />
           </SortableItem>
         );

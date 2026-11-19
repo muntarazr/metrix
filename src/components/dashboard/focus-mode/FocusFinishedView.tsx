@@ -16,7 +16,7 @@ export function FocusFinishedView({
   onReset,
 }: FocusFinishedViewProps) {
   return (
-    <div className="my-auto flex flex-col items-center text-center py-2 sm:py-4 px-2 max-w-sm mx-auto w-full animate-in zoom-in-95 fade-in duration-300">
+    <div className="my-2 sm:my-auto flex flex-col items-center text-center py-2 sm:py-4 px-2 max-w-sm mx-auto w-full animate-in zoom-in-95 fade-in duration-300">
       <div className="flex h-11 w-11 sm:h-14 sm:w-14 items-center justify-center rounded-2xl bg-primary/15 text-primary mb-2 sm:mb-3 border border-primary/25 shadow-sm">
         <Trophy className="h-7 w-7" />
       </div>
@@ -38,7 +38,7 @@ export function FocusFinishedView({
         <button
           type="button"
           onClick={onClose}
-          className="flex-1 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-foreground text-background font-bold text-xs sm:text-sm transition-all shadow-md cursor-pointer active:scale-95 hover:opacity-90"
+          className="flex-1 inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-foreground text-background font-bold text-xs sm:text-sm transition-all shadow-md cursor-pointer active:scale-95 hover:opacity-90 touch-manipulation select-none"
         >
           <span>
             {isArabic ? "إنهاء والعودة" : "Done & Return"}
@@ -48,8 +48,9 @@ export function FocusFinishedView({
         <button
           type="button"
           onClick={onReset}
-          className="inline-flex h-11 px-3.5 items-center justify-center rounded-xl border border-border/80 bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground text-xs font-bold transition-all cursor-pointer active:scale-95"
+          className="inline-flex h-11 px-3.5 items-center justify-center rounded-xl border border-border/80 bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground text-xs font-bold transition-all cursor-pointer active:scale-95 touch-manipulation select-none"
           title={isArabic ? "جلسة أخرى" : "Restart"}
+          aria-label={isArabic ? "جلسة أخرى" : "Restart"}
         >
           <RotateCcw className="h-4 w-4" />
         </button>

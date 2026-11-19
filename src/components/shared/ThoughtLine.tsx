@@ -59,16 +59,22 @@ export default function ThoughtLine({
   language = "ar",
 }: ThoughtLineProps) {
   const isArabic = language === "ar";
-  const [seconds, setSeconds] = useState(0);
+  const [internalSeconds, setInternalSeconds] = useState(0);
   const startTimeRef = useRef<number | null>(null);
+  const secondsRef = useRef(0);
+
+  const displaySeconds = elapsed != null ? elapsed : internalSeconds;
+
+  useEffect(() => {
+    secondsRef.current = internalSeconds;
+  }, [internalSeconds]);
 
   useEffect(() => {
     if (elapsed != null) {
-      setSeconds(elapsed);
       return undefined;
     }
     if (!working) {
-      onSettle?.(seconds);
+      onSettle?.(secondsRef.current);
       return undefined;
     }
 
@@ -76,7 +82,7 @@ export default function ThoughtLine({
     const interval = setInterval(() => {
       if (startTimeRef.current !== null) {
         const diff = (performance.now() - startTimeRef.current) / 1000;
-        setSeconds(diff);
+        setInternalSeconds(diff);
         if (settleAfter > 0 && diff >= settleAfter) {
           clearInterval(interval);
         }
@@ -97,7 +103,7 @@ export default function ThoughtLine({
           Math.round(((Math.max(0, currentStep) + 1) / totalSteps) * 100)
         )
       : working
-        ? Math.min(95, Math.round(seconds * 12))
+        ? Math.min(95, Math.round(displaySeconds * 12))
         : 100;
 
   const defaultDoneText =
@@ -107,14 +113,20 @@ export default function ThoughtLine({
     if (glyph === "none") return null;
     if (glyph === "dot") {
       return (
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/10 border border-primary/20">
+        <span
+          className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/10 border border-primary/20"
+          style={{ color: glyphColor }}
+        >
           <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
         </span>
       );
     }
     if (glyph === "sparkle") {
       return (
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-primary/10 border border-primary/20 text-primary shadow-2xs">
+        <span
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-primary/10 border border-primary/20 text-primary shadow-2xs"
+          style={{ color: glyphColor }}
+        >
           {working ? (
             <Sparkles className="h-3.5 w-3.5 animate-pulse text-primary stroke-[2.2]" />
           ) : (
@@ -135,6 +147,7 @@ export default function ThoughtLine({
       dir={isArabic ? "rtl" : "ltr"}
       style={{
         fontSize: `${fontSize}px`,
+        color,
         ...style,
       }}
     >
@@ -174,7 +187,7 @@ export default function ThoughtLine({
             </span>
           )}
           <span className="text-[10px] font-bold text-muted-foreground tabular-nums px-2 py-0.5 rounded-md bg-muted/60 border border-border/60 shadow-2xs">
-            {seconds.toFixed(1)}
+            {displaySeconds.toFixed(1)}
             {isArabic ? "ث" : "s"}
           </span>
         </div>

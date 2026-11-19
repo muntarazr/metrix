@@ -45,7 +45,7 @@ export default function ManualBasicsStep({
                 </p>
             </div>
 
-            <div className={cn(PANEL_SURFACE, "rounded-2xl border border-border/70 p-4 sm:p-5 space-y-4 shadow-xs")}>
+            <div className={cn(PANEL_SURFACE, "rounded-xl border border-border/50 p-4 sm:p-5 space-y-4 shadow-xs")}>
                 {/* Title and Icon */}
                 <div className="space-y-2">
                     <label className="text-xs font-bold text-foreground flex items-center justify-between">

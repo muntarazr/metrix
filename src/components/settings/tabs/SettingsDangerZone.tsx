@@ -24,7 +24,7 @@ export default function SettingsDangerZone({
             onClick={onSignOut}
             disabled={signingOut}
             className={cn(
-                "w-full flex items-center justify-center gap-2 py-3 px-2.5 sm:p-2.5 touch-manipulation rounded-xl border transition-all duration-200 font-medium text-xs cursor-pointer shadow-xs",
+                "w-full flex items-center justify-center gap-2 py-3 px-2.5 sm:p-2.5 touch-manipulation rounded-xl border transition-all duration-200 font-medium text-xs cursor-pointer shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 signingOut
                     ? "bg-muted/20 border-border/45 text-muted-foreground cursor-not-allowed"
                     : "border-destructive/30 text-destructive hover:bg-destructive hover:text-destructive-foreground hover:border-destructive active:scale-[0.98]"

@@ -101,12 +101,12 @@ export default function GoalEditAiTab({
           >
             {isAiProcessing ? (
               <>
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin shrink-0 rtl:mr-0 rtl:ml-1.5" />
+                <Loader2 className="me-1.5 h-3.5 w-3.5 animate-spin shrink-0" />
                 <span>{aiLabels.aiProcessing}</span>
               </>
             ) : (
               <>
-                <Sparkles className="mr-1.5 h-3.5 w-3.5 shrink-0 rtl:mr-0 rtl:ml-1.5" />
+                <Sparkles className="me-1.5 h-3.5 w-3.5 shrink-0" />
                 <span>{aiLabels.aiButton}</span>
               </>
             )}

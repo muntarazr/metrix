@@ -134,9 +134,10 @@ export function computeGoalExportAnalytics(data: FullGoalExportData): GoalExport
 
     weeklyReviews.forEach(r => {
         if (Array.isArray(r.patterns)) {
-            r.patterns.forEach((p: any) => {
-                const text = typeof p === 'string' ? p : p?.pattern;
-                const type = p?.type || 'positive';
+            r.patterns.forEach((p: unknown) => {
+                const pObj = typeof p === 'object' && p !== null ? (p as Record<string, unknown>) : null;
+                const text = typeof p === 'string' ? p : (typeof pObj?.pattern === 'string' ? pObj.pattern : null);
+                const type = typeof pObj?.type === 'string' ? pObj.type : 'positive';
                 if (text) {
                     if (type === 'warning') warningPatterns.push(text);
                     else positivePatterns.push(text);

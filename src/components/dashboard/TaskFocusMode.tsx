@@ -37,13 +37,17 @@ interface TaskFocusModeProps {
   onComplete: (taskId: string, frequency: string) => void;
 }
 
-export default function TaskFocusMode({
-  isOpen,
+function TaskFocusModeContent({
   task,
   isArabic,
   onClose,
   onComplete,
-}: TaskFocusModeProps) {
+}: {
+  task: NonNullable<TaskFocusModeProps["task"]>;
+  isArabic: boolean;
+  onClose: () => void;
+  onComplete: (taskId: string, frequency: string) => void;
+}) {
   // Zoom level: 0 to 4 (Step 1 to 5, default 1, synchronous lazy init)
   const [zoomLevel, setZoomLevel] = useState<number>(() => {
     if (typeof window !== "undefined") {
@@ -61,25 +65,14 @@ export default function TaskFocusMode({
   });
 
   const [showCriteria, setShowCriteria] = useState(false);
-  const [prevTaskId, setPrevTaskId] = useState<string | null>(null);
-
-  const currentTaskId = isOpen && task ? task.id : null;
-  if (currentTaskId !== prevTaskId) {
-    setPrevTaskId(currentTaskId);
-    if (showCriteria) {
-      setShowCriteria(false);
-    }
-  }
 
   const timer = useFocusTimer({
-    isOpen,
+    isOpen: true,
     task,
     isArabic,
     onClose,
     onComplete,
   });
-
-  if (!isOpen || !task) return null;
 
   // Sequential zoom handlers (Graded smoothly 0 through MAX_ZOOM)
   const handleZoomIn = () => {
@@ -158,7 +151,7 @@ export default function TaskFocusMode({
         />
       ) : (
         /* Regular Zen Focus Display: Sequential smooth scaling, floating typography */
-        <div className="my-auto flex flex-col items-center text-center pt-1.5 sm:pt-6 pb-1 sm:pb-3 max-w-2xl 2xl:max-w-4xl mx-auto w-full translate-y-0 sm:translate-y-2">
+        <div className="my-2 sm:my-auto flex flex-col items-center text-center pt-1.5 sm:pt-6 pb-1 sm:pb-3 max-w-2xl 2xl:max-w-4xl mx-auto w-full translate-y-0 sm:translate-y-2">
           <FocusClockDisplay
             isRunning={timer.isRunning}
             hasHours={timer.hasHours}
@@ -218,21 +211,30 @@ export default function TaskFocusMode({
             </button>
           </div>
 
-          {/* Task Name (Positioned directly UNDER Start Focus in small, clean font, slightly larger than criteria) */}
-          <div className="mt-2.5 sm:mt-5 text-center max-w-[280px] sm:max-w-[340px] w-full px-2">
+          {/* Task Name (Positioned directly UNDER Start Focus in clean font, responsive across mobile, desktop, and large displays) */}
+          <div className="mt-2.5 sm:mt-5 text-center max-w-[280px] sm:max-w-md md:max-w-xl lg:max-w-2xl w-full px-2">
             {task.parentTitle && (
               <span className="text-[11px] font-medium text-muted-foreground/60 block mb-0.5">
                 {task.parentTitle}
               </span>
             )}
             <h2
+              role={task.criteria ? "button" : undefined}
+              tabIndex={task.criteria ? 0 : undefined}
+              aria-expanded={task.criteria ? showCriteria : undefined}
               onClick={() => {
                 if (task.criteria) {
                   setShowCriteria((prev) => !prev);
                 }
               }}
+              onKeyDown={(e) => {
+                if (task.criteria && (e.key === "Enter" || e.key === " ")) {
+                  e.preventDefault();
+                  setShowCriteria((prev) => !prev);
+                }
+              }}
               className={cn(
-                "text-sm sm:text-base font-bold text-foreground/90 leading-snug tracking-tight",
+                "text-sm sm:text-base font-bold text-foreground/90 leading-snug tracking-tight outline-none focus-visible:ring-1 focus-visible:ring-primary/40 rounded-md",
                 task.criteria &&
                   "cursor-pointer select-none transition-colors hover:text-primary active:scale-[0.99]",
               )}
@@ -254,7 +256,7 @@ export default function TaskFocusMode({
 
           {/* Completion Criteria (Hidden by default, shown when clicking Task Name) */}
           {task.criteria && showCriteria && (
-            <div className="mt-1.5 sm:mt-2.5 max-w-[280px] sm:max-w-[340px] w-full text-center px-1 animate-in fade-in slide-in-from-top-1 duration-200">
+            <div className="mt-1.5 sm:mt-2.5 max-w-[280px] sm:max-w-md md:max-w-xl lg:max-w-2xl w-full text-center px-1 animate-in fade-in slide-in-from-top-1 duration-200">
               <p className="text-xs text-muted-foreground/80 leading-relaxed">
                 <span className="font-bold text-foreground/90">
                   {isArabic ? "معيار الإنجاز: " : "Criteria: "}
@@ -266,5 +268,25 @@ export default function TaskFocusMode({
         </div>
       )}
     </div>
+  );
+}
+
+export default function TaskFocusMode({
+  isOpen,
+  task,
+  isArabic,
+  onClose,
+  onComplete,
+}: TaskFocusModeProps) {
+  if (!isOpen || !task) return null;
+
+  return (
+    <TaskFocusModeContent
+      key={task.id}
+      task={task}
+      isArabic={isArabic}
+      onClose={onClose}
+      onComplete={onComplete}
+    />
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { SkipReason } from "./TaskSkipPopover";
 import type { EditableTask } from "./TaskEditDialog";
 import { cn } from "@/lib/utils";
 import { WELL_SURFACE } from "@/lib/surfaces";
@@ -60,7 +62,7 @@ interface FocusTabProps {
   onSetSkipReason?: (
     taskId: string,
     frequency: string,
-    reason: any,
+    reason: SkipReason,
   ) => Promise<void>;
   onClearSkipReason?: (taskId: string, frequency: string) => Promise<void>;
   onRequestMini?: (taskId: string) => Promise<string | null>;
@@ -73,7 +75,6 @@ interface FocusTabProps {
   onStartAddingSub?: (mainId: string) => void;
   onCancelAddingSub?: () => void;
   onAddSub: (parentId: string) => void;
-  onStartEditingTask: (taskId: string, description: string) => void;
   onCancelEditingTask: () => void;
   onRenameTask: (taskId: string) => void;
   onDeleteTask: (taskId: string) => void;
@@ -103,7 +104,7 @@ interface FocusTabProps {
   onRefreshTasks?: () => Promise<void>;
   onGoalUpdated?: () => void;
   onUpdateTaskScheduleDays?: (taskId: string, days: number[] | null) => Promise<void> | void;
-  supabase?: any;
+  supabase?: SupabaseClient;
 }
 
 export default function FocusTab({
@@ -133,7 +134,6 @@ export default function FocusTab({
   onToggleCheckin,
   onAddMain,
   onAddSub,
-  onStartEditingTask,
   onCancelEditingTask,
   onRenameTask,
   onDeleteTask,
@@ -147,15 +147,6 @@ export default function FocusTab({
   onAddDailyFocusSuggestion,
   onRejectDailyFocusSuggestion,
   onUndoRejectDailyFocusSuggestion,
-  onSetNewMainText,
-  onSetNewMainCriteria,
-  onSetNewMainFreq,
-  onSetNewMainWeight,
-  onSetNewMainColor,
-  onSetNewSubText,
-  onSetNewSubCriteria,
-  onSetNewSubFreq,
-  onSetNewSubWeight,
   onSetEditingText,
   goalTitle = "",
   goalId,
@@ -329,7 +320,6 @@ export default function FocusTab({
               cancelLongPress={cancelLongPress}
               isLongPressTriggeredRef={isLongPressTriggeredRef}
               onOpenFocusMode={handleOpenFocusMode}
-              onStartEditingTask={onStartEditingTask}
               onCancelEditingTask={onCancelEditingTask}
               onRenameTask={onRenameTask}
               onSetEditingText={onSetEditingText}
@@ -337,11 +327,11 @@ export default function FocusTab({
               onUpdateTaskIcon={onUpdateTaskIcon}
               onUpdateTaskColor={onUpdateTaskColor}
               onOpenTaskEditor={onOpenTaskEditor}
-              onToggleCheckin={onToggleCheckin}
               setAddModalConfig={setAddModalConfig}
               setCriteriaDialogTask={setCriteriaDialogTask}
               setTaskToDelete={setTaskToDelete}
               onUpdateTaskScheduleDays={onUpdateTaskScheduleDays}
+              onToggleCheckin={onToggleCheckin}
             />
           )}
         </div>
@@ -356,16 +346,7 @@ export default function FocusTab({
           onToggleCheckin={onToggleCheckin}
           addModalConfig={addModalConfig}
           setAddModalConfig={setAddModalConfig}
-          onSetNewMainText={onSetNewMainText}
-          onSetNewMainCriteria={onSetNewMainCriteria}
-          onSetNewMainFreq={onSetNewMainFreq}
-          onSetNewMainWeight={onSetNewMainWeight}
-          onSetNewMainColor={onSetNewMainColor}
           onAddMain={onAddMain}
-          onSetNewSubText={onSetNewSubText}
-          onSetNewSubCriteria={onSetNewSubCriteria}
-          onSetNewSubFreq={onSetNewSubFreq}
-          onSetNewSubWeight={onSetNewSubWeight}
           onAddSub={onAddSub}
           criteriaDialogTask={criteriaDialogTask}
           setCriteriaDialogTask={setCriteriaDialogTask}

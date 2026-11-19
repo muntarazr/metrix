@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { Language } from "@/lib/translations";
 import {
   getPeriodStart,
@@ -13,6 +14,16 @@ import type { SkipReason } from "./TaskSkipPopover";
 import type { LogItem } from "../progress/LogEvaluationModal";
 import type { Goal, TaskCheckin } from "./types";
 import type { SupabaseClient } from "@supabase/supabase-js";
+
+export interface TaskAddPayload {
+  title: string;
+  criteria?: string;
+  frequency?: "daily" | "weekly";
+  weight?: number;
+  color?: TaskColorKey | null;
+  icon?: string;
+  timeRequiredMinutes?: number | null;
+}
 
 interface UseTaskOperationsOptions {
   goal: Goal;
@@ -47,6 +58,7 @@ export function useTaskOperations({
   showSuccessToast,
   findCheckin,
 }: UseTaskOperationsOptions) {
+  const router = useRouter();
   // Inline editing
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState("");
@@ -385,20 +397,29 @@ export function useTaskOperations({
   };
 
   // --- Task CRUD ---
-  const handleAddMain = async () => {
-    if (!newMainText.trim()) return;
+  const handleAddMain = async (dataPayload?: TaskAddPayload) => {
+    const title = (dataPayload?.title ?? newMainText).trim();
+    if (!title) return;
+    const freq = dataPayload?.frequency ?? newMainFreq;
+    const weight = dataPayload?.weight !== undefined ? dataPayload.weight : newMainWeight;
+    const criteria = (dataPayload?.criteria ?? newMainCriteria).trim();
+    const color = dataPayload?.color !== undefined ? dataPayload.color : newMainColor;
+    const icon = dataPayload?.icon?.trim() || null;
+    const timeMinutes = dataPayload?.timeRequiredMinutes !== undefined ? (dataPayload.timeRequiredMinutes ?? 0) : 0;
+
     const maxSort = tasks.filter((t) => t.task_type === "main").length;
-    const mainInsert = {
+    const mainInsert: Record<string, unknown> = {
       goal_id: goal.id,
-      task_description: newMainText.trim(),
-      frequency: newMainFreq,
-      impact_weight: Math.max(1, Math.min(10, newMainWeight)),
+      task_description: title,
+      frequency: freq,
+      impact_weight: Math.max(1, Math.min(10, weight)),
       task_type: "main" as const,
       parent_task_id: null,
       sort_order: maxSort,
-      time_required_minutes: 0,
-      completion_criteria: newMainCriteria.trim() || null,
-      ...(newMainColor ? { accent_color: newMainColor } : {}),
+      time_required_minutes: timeMinutes,
+      completion_criteria: criteria || null,
+      ...(icon ? { icon } : {}),
+      ...(color ? { accent_color: color } : {}),
     };
     const { data, error } = await supabase
       .from("sub_layers")
@@ -427,25 +448,49 @@ export function useTaskOperations({
       setNewMainWeight(6);
       setNewMainColor(null);
       setAddingMain(false);
+      showSuccessToast(
+        isArabic ? "✓ تمت إضافة المهمة الرئيسية" : "✓ Main task added",
+      );
     }
   };
 
-  const handleAddSub = async (parentId: string) => {
-    if (!newSubText.trim()) return;
+  const handleAddSub = async (
+    parentId: string,
+    dataPayload?: TaskAddPayload,
+  ) => {
+    const title = (dataPayload?.title ?? newSubText).trim();
+    if (!title) return;
+    const freq = dataPayload?.frequency ?? newSubFreq;
+    const weight = dataPayload?.weight !== undefined ? dataPayload.weight : newSubWeight;
+    const criteria = (dataPayload?.criteria ?? newSubCriteria).trim();
+    const color = dataPayload?.color !== undefined ? dataPayload.color : null;
+    const icon = dataPayload?.icon?.trim() || null;
+    const timeMinutes = dataPayload?.timeRequiredMinutes !== undefined ? (dataPayload.timeRequiredMinutes ?? 0) : 0;
+
     const siblingsCount = tasks.filter(
       (t) => t.parent_task_id === parentId,
     ).length;
-    const { error } = await supabase.from("sub_layers").insert({
+    const subInsert: Record<string, unknown> = {
       goal_id: goal.id,
-      task_description: newSubText.trim(),
-      frequency: newSubFreq,
-      impact_weight: Math.max(1, Math.min(5, newSubWeight)),
+      task_description: title,
+      frequency: freq,
+      impact_weight: Math.max(1, Math.min(5, weight)),
       task_type: "sub",
       parent_task_id: parentId,
       sort_order: siblingsCount,
-      time_required_minutes: 0,
-      completion_criteria: newSubCriteria.trim() || null,
-    });
+      time_required_minutes: timeMinutes,
+      completion_criteria: criteria || null,
+      ...(icon ? { icon } : {}),
+      ...(color ? { accent_color: color } : {}),
+    };
+    const { error } = await supabase.from("sub_layers").insert(subInsert);
+
+    if (error) {
+      showSuccessToast(
+        isArabic ? "تعذر إضافة المهمة الفرعية" : "Could not add sub-task",
+      );
+      return;
+    }
 
     if (!error) {
       await fetchTasks();
@@ -453,6 +498,9 @@ export function useTaskOperations({
       setNewSubCriteria("");
       setNewSubWeight(3);
       setAddingSubFor(null);
+      showSuccessToast(
+        isArabic ? "✓ تمت إضافة المهمة الفرعية" : "✓ Sub-task added",
+      );
     }
   };
 
@@ -535,21 +583,27 @@ export function useTaskOperations({
               time_required_minutes: patch.time_required_minutes,
               completion_criteria: patch.completion_criteria,
               icon: patch.icon ?? null,
+              accent_color: patch.accent_color !== undefined ? patch.accent_color : t.accent_color,
             }
           : t,
       ),
     );
 
+    const updatePayload: Record<string, unknown> = {
+      task_description: patch.task_description,
+      frequency: patch.frequency,
+      impact_weight: patch.impact_weight,
+      time_required_minutes: patch.time_required_minutes,
+      completion_criteria: patch.completion_criteria,
+      icon: patch.icon ?? null,
+    };
+    if (patch.accent_color !== undefined) {
+      updatePayload.accent_color = patch.accent_color;
+    }
+
     const { error } = await supabase
       .from("sub_layers")
-      .update({
-        task_description: patch.task_description,
-        frequency: patch.frequency,
-        impact_weight: patch.impact_weight,
-        time_required_minutes: patch.time_required_minutes,
-        completion_criteria: patch.completion_criteria,
-        icon: patch.icon ?? null,
-      })
+      .update(updatePayload)
       .eq("id", taskId);
 
     if (error) {
@@ -654,7 +708,7 @@ export function useTaskOperations({
             .eq("id", goal.id);
           if (error) throw error;
           if (onGoalUpdated) onGoalUpdated();
-          window.location.href = "/";
+          router.replace("/");
         } catch (err: unknown) {
           const errMessage = err instanceof Error ? err.message : "";
           console.error("Error deleting goal:", err);

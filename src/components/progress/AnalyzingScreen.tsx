@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Sparkles } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { Language } from "@/lib/translations";
 import ThoughtLine from "@/components/shared/ThoughtLine";
 

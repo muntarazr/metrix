@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
             explanation: rebalanceResult.explanation,
             feasibility_verified: rebalanceResult.feasibility_verified,
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("API replace-task error:", error);
         return handleAiRouteError(error, 'Failed to replace task with AI');
     }

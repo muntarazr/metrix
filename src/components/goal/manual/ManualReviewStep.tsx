@@ -29,7 +29,7 @@ export default function ManualReviewStep({
     return (
         <div className="space-y-4 pt-1">
             {/* Step 3 Summary Box */}
-            <div className="p-3.5 rounded-2xl bg-muted/40 border border-border/70 space-y-1 text-xs">
+            <div className="p-3.5 rounded-xl bg-card border border-border/50 shadow-xs space-y-1 text-xs">
                 <div className="font-bold text-foreground flex items-center justify-between gap-2">
                     <span className="min-w-0 flex-1 truncate">{goalTitle || (isArabic ? 'هدف جديد' : 'New Goal')}</span>
                     <span className="text-primary font-black shrink-0 tabular-nums">{targetPoints.toLocaleString()} {isArabic ? 'نقطة' : 'pts'}</span>

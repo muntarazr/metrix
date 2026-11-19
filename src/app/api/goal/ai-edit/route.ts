@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
             Array.isArray(tasks) ? tasks : [],
         );
         return NextResponse.json(result);
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("API ai-edit error:", error);
         if (error instanceof GeminiQuotaError) {
             return NextResponse.json({

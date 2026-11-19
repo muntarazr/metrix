@@ -58,7 +58,7 @@ export default function ManualTasksStep({
                             key={task.id}
                             className={cn(
                                 WELL_SURFACE,
-                                "rounded-2xl border border-border/80 p-3.5 space-y-3 relative transition-all"
+                                "rounded-xl border border-border/50 p-3.5 space-y-3 relative transition-all shadow-xs"
                             )}
                         >
                             {/* Task Title & Delete */}

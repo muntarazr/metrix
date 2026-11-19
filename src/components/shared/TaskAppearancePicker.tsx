@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, type ReactNode } from 'react';
-import { Check, Palette, RotateCcw, Smile } from 'lucide-react';
+import { Check, Palette, RotateCcw, Smile, Sparkles } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
 import {
@@ -17,6 +17,7 @@ import {
   TASK_COLOR_OPTIONS,
   type TaskColorKey,
 } from '@/lib/task-colors';
+import { getGoalIcon, IconPickerPanel, ICONS } from '@/components/goal/IconPicker';
 
 interface TaskAppearancePickerProps {
   value?: string | null;
@@ -24,12 +25,12 @@ interface TaskAppearancePickerProps {
   currentEmoji?: string | null;
   language?: Language;
   align?: 'start' | 'center' | 'end';
-  onEmojiSelect: (emoji: string) => void;
+  onEmojiSelect: (emojiOrIcon: string) => void;
   onColorSelect: (color: TaskColorKey | null) => void;
   children: ReactNode;
 }
 
-type PickerMode = 'emoji' | 'color';
+type PickerMode = 'icon' | 'emoji' | 'color';
 
 export default function TaskAppearancePicker({
   value,
@@ -42,7 +43,8 @@ export default function TaskAppearancePicker({
   children,
 }: TaskAppearancePickerProps) {
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<PickerMode>('emoji');
+  const isSvgIcon = Boolean(currentEmoji && currentEmoji in ICONS);
+  const [mode, setMode] = useState<PickerMode>(() => (isSvgIcon ? 'icon' : 'emoji'));
   const [emojiCategory, setEmojiCategory] = useState<TaskEmojiCategoryKey>(() =>
     getTaskEmojiCategoryKey(currentEmoji),
   );
@@ -56,8 +58,8 @@ export default function TaskAppearancePicker({
   );
 
   const labels = isArabic
-    ? { emoji: 'إيموجي', color: 'لون', auto: 'تلقائي' }
-    : { emoji: 'Emoji', color: 'Color', auto: 'Auto' };
+    ? { icon: 'أيقونات', emoji: 'إيموجي', color: 'لون', auto: 'تلقائي' }
+    : { icon: 'Icons', emoji: 'Emoji', color: 'Color', auto: 'Auto' };
 
   const closePicker = () => setOpen(false);
 
@@ -66,44 +68,67 @@ export default function TaskAppearancePicker({
       open={open}
       onOpenChange={(nextOpen) => {
         setOpen(nextOpen);
-        if (nextOpen) setEmojiCategory(getTaskEmojiCategoryKey(currentEmoji));
+        if (nextOpen) {
+          setEmojiCategory(getTaskEmojiCategoryKey(currentEmoji));
+          if (currentEmoji && currentEmoji in ICONS) {
+            setMode('icon');
+          }
+        }
       }}
     >
       <PopoverTrigger asChild>{children}</PopoverTrigger>
       <PopoverContent
         align={align}
         sideOffset={8}
-        className="w-[18.5rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border-border/70 bg-popover/95 p-2 shadow-2xl backdrop-blur-xl"
+        className="w-[20rem] sm:w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border-border/70 bg-popover/95 p-2.5 shadow-2xl backdrop-blur-xl"
       >
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <div className="inline-flex rounded-xl border border-border bg-muted/20 p-1">
+        {/* Top Header: 3 Tabs (Icons, Emojis, Colors) */}
+        <div className="mb-2.5 flex items-center justify-between gap-2 border-b border-border/40 pb-2">
+          <div className="inline-flex rounded-xl border border-border/70 bg-muted/30 p-0.5 gap-0.5">
+            <button
+              type="button"
+              onClick={() => setMode('icon')}
+              className={cn(
+                'inline-flex h-7 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold transition-all cursor-pointer touch-manipulation select-none',
+                mode === 'icon'
+                  ? 'bg-card text-foreground shadow-xs font-bold'
+                  : 'text-muted-foreground hover:bg-background hover:text-foreground',
+              )}
+              aria-label={labels.icon}
+              title={labels.icon}
+            >
+              <Sparkles className="h-3 w-3 text-primary" />
+              <span>{labels.icon}</span>
+            </button>
             <button
               type="button"
               onClick={() => setMode('emoji')}
               className={cn(
-                'inline-flex h-8 min-w-10 items-center justify-center rounded-lg px-2 text-base transition-all',
+                'inline-flex h-7 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold transition-all cursor-pointer touch-manipulation select-none',
                 mode === 'emoji'
-                  ? 'bg-card text-foreground shadow-sm'
+                  ? 'bg-card text-foreground shadow-xs font-bold'
                   : 'text-muted-foreground hover:bg-background hover:text-foreground',
               )}
               aria-label={labels.emoji}
               title={labels.emoji}
             >
-              <span>{currentEmoji || '📝'}</span>
+              <Smile className="h-3 w-3" />
+              <span>{labels.emoji}</span>
             </button>
             <button
               type="button"
               onClick={() => setMode('color')}
               className={cn(
-                'inline-flex h-8 w-10 items-center justify-center rounded-lg transition-all',
+                'inline-flex h-7 items-center justify-center gap-1 rounded-lg px-2 text-xs font-semibold transition-all cursor-pointer touch-manipulation select-none',
                 mode === 'color'
-                  ? 'bg-card text-foreground shadow-sm'
+                  ? 'bg-card text-foreground shadow-xs font-bold'
                   : 'text-muted-foreground hover:bg-background hover:text-foreground',
               )}
               aria-label={labels.color}
               title={labels.color}
             >
-              <Palette className="h-4 w-4" />
+              <Palette className="h-3 w-3" />
+              <span>{labels.color}</span>
             </button>
           </div>
 
@@ -115,7 +140,7 @@ export default function TaskAppearancePicker({
                 closePicker();
               }}
               className={cn(
-                'inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all hover:-translate-y-0.5',
+                'inline-flex h-7 w-7 items-center justify-center rounded-lg border transition-all hover:-translate-y-0.5 cursor-pointer touch-manipulation select-none',
                 !selectedKey
                   ? cn(autoAccent.softClass, autoAccent.borderClass, autoAccent.textClass)
                   : 'border-border bg-background text-muted-foreground hover:text-foreground',
@@ -123,16 +148,28 @@ export default function TaskAppearancePicker({
               aria-label={labels.auto}
               title={labels.auto}
             >
-              <RotateCcw className="h-4 w-4" />
+              <RotateCcw className="h-3.5 w-3.5" />
             </button>
           ) : (
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground">
-              <Smile className="h-4 w-4" />
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-border/60 bg-muted/20 text-xs shrink-0 select-none">
+              <span className="h-3.5 w-3.5 flex items-center justify-center leading-none [&_svg]:w-3.5 [&_svg]:h-3.5">
+                {getGoalIcon(currentEmoji)}
+              </span>
             </span>
           )}
         </div>
 
-        {mode === 'emoji' ? (
+        {mode === 'icon' ? (
+          <div className="pt-0.5">
+            <IconPickerPanel
+              selectedIcon={currentEmoji || undefined}
+              onSelect={(iconName) => {
+                onEmojiSelect(iconName);
+                closePicker();
+              }}
+            />
+          </div>
+        ) : mode === 'emoji' ? (
           <>
             <div className="scrollbar-thin mb-2 flex gap-1 overflow-x-auto pb-0.5">
               {TASK_EMOJI_CATEGORIES.map((category) => {
@@ -145,7 +182,7 @@ export default function TaskAppearancePicker({
                     type="button"
                     onClick={() => setEmojiCategory(category.key)}
                     className={cn(
-                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-base transition-all hover:bg-muted/60',
+                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-base transition-all hover:bg-muted/60 touch-manipulation select-none cursor-pointer',
                       isSelected
                         ? 'border-primary/25 bg-primary/12 shadow-sm shadow-primary/12'
                         : 'border-border/70 bg-background text-muted-foreground',
@@ -159,7 +196,7 @@ export default function TaskAppearancePicker({
               })}
             </div>
 
-            <div className="grid grid-cols-6 gap-1.5">
+            <div className="grid grid-cols-6 gap-1.5 max-h-[min(16rem,var(--radix-popover-content-available-height,16rem))] overflow-y-auto overscroll-contain pe-0.5">
               {emojiOptions.map((emoji) => {
                 const isSelected = emoji === currentEmoji;
 
@@ -172,7 +209,7 @@ export default function TaskAppearancePicker({
                       closePicker();
                     }}
                     className={cn(
-                      'relative flex h-10 w-full items-center justify-center rounded-xl border text-[18px] transition-all hover:-translate-y-0.5 hover:bg-muted/60',
+                      'relative flex h-10 w-full items-center justify-center rounded-xl border text-[18px] transition-all hover:-translate-y-0.5 hover:bg-muted/60 touch-manipulation select-none cursor-pointer',
                       isSelected
                         ? 'border-primary/25 bg-primary/12 shadow-sm shadow-primary/12'
                         : 'border-border/70 bg-background',
@@ -192,7 +229,7 @@ export default function TaskAppearancePicker({
             </div>
           </>
         ) : (
-          <div className="grid grid-cols-5 gap-2">
+          <div className="grid grid-cols-5 gap-2 pt-0.5">
             {TASK_COLOR_OPTIONS.map((accent) => {
               const isSelected = selectedKey === accent.key;
 
@@ -205,7 +242,7 @@ export default function TaskAppearancePicker({
                     closePicker();
                   }}
                   className={cn(
-                    'relative flex h-11 items-center justify-center rounded-xl border transition-all hover:-translate-y-0.5',
+                    'relative flex h-11 items-center justify-center rounded-xl border transition-all hover:-translate-y-0.5 touch-manipulation select-none cursor-pointer',
                     accent.softClass,
                     accent.borderClass,
                     isSelected && 'ring-2 ring-primary/25',

@@ -368,13 +368,13 @@ export default function GoalCreatorPage({
             if (!res.ok) throw new Error(data?.message_ar || data?.error || `HTTP ${res.status}`);
 
             if (Array.isArray(data?.tasks) && data.tasks.length > 0) {
-                setFlatTasks(data.tasks.map((t: any, idx: number) => ({
-                    id: t.id || `task_${idx + 1}`,
-                    task: t.task,
-                    completion_criteria: t.completion_criteria || '',
+                setFlatTasks(data.tasks.map((t: Record<string, unknown>, idx: number) => ({
+                    id: (t.id as string) || `task_${idx + 1}`,
+                    task: String(t.task || ''),
+                    completion_criteria: (t.completion_criteria as string) || '',
                     time_required_minutes: Number(t.time_required_minutes) || 20,
                     frequency: t.frequency === 'weekly' ? 'weekly' : 'daily',
-                    schedule_days: t.schedule_days ?? null,
+                    schedule_days: (t.schedule_days as number[] | null) ?? null,
                     impact_weight: Number(t.impact_weight) || 3,
                     included: true,
                 })));

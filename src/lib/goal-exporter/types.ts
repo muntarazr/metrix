@@ -52,7 +52,7 @@ export interface FullGoalExportData {
         ai_score?: number | null;
         ai_feedback?: string | null;
         coaching_message?: string | null;
-        breakdown?: any;
+        breakdown?: unknown;
         created_at: string;
     }>;
     dailyFocusAnswers: Array<{
@@ -65,7 +65,7 @@ export interface FullGoalExportData {
         question_why?: string | null;
         answer?: string | null;
         answer_coaching?: string | null;
-        suggestions?: any;
+        suggestions?: unknown;
         answered_at?: string | null;
         created_at: string;
         updated_at?: string;
@@ -76,9 +76,9 @@ export interface FullGoalExportData {
         user_id: string;
         week_start: string;
         summary: string;
-        patterns?: any;
+        patterns?: unknown;
         suggestion: string;
-        stats?: any;
+        stats?: unknown;
         created_at: string;
     }>;
     reminders: Array<{

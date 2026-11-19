@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { X, Bot, Trophy } from "lucide-react";
 import { translations, type Language } from "@/lib/translations";
 
@@ -18,21 +19,38 @@ export default function LogModeSelectScreen({
 }: LogModeSelectScreenProps) {
   const t = translations[language];
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
+
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-md z-[80] flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="bg-card rounded-t-2xl sm:rounded-3xl w-full max-w-lg max-h-[92dvh] sm:max-h-[88dvh] overflow-hidden border border-border shadow-2xl shadow-black/10 flex flex-col animate-in slide-in-from-bottom-4 duration-300">
+    <div
+      className="fixed inset-0 bg-black/50 backdrop-blur-md z-[80] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+    >
+      <div
+        className="bg-card rounded-t-2xl sm:rounded-3xl w-full max-w-lg max-h-[92dvh] sm:max-h-[88dvh] overflow-hidden border border-border shadow-2xl shadow-black/10 flex flex-col animate-in slide-in-from-bottom-4 duration-300"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="px-4 py-3 sm:px-6 sm:py-4 border-b border-border/70 flex justify-between items-center shrink-0">
           <div className="flex-1 min-w-0" dir={language === "ar" ? "rtl" : "ltr"}>
             <h3 className="text-base sm:text-lg font-extrabold text-foreground tracking-tight truncate">
               {t.logProgress}
             </h3>
-            <p className="text-xs text-muted-foreground/75 font-semibold mt-0.5 uppercase tracking-wider truncate">
+            <p className="text-xs text-muted-foreground/75 font-semibold mt-0.5 ltr:uppercase ltr:tracking-wider rtl:tracking-normal rtl:normal-case truncate">
               {goalTitle}
             </p>
           </div>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-muted/60 rounded-xl transition-all duration-200 active:scale-95 shrink-0 border border-border/45 hover:border-border/70 text-muted-foreground hover:text-foreground touch-manipulation"
+            className="flex h-9 w-9 items-center justify-center hover:bg-muted/60 rounded-xl transition-all duration-200 active:scale-95 shrink-0 border border-border/45 hover:border-border/70 text-muted-foreground hover:text-foreground touch-manipulation cursor-pointer"
+            aria-label={language === "ar" ? "إغلاق" : "Close"}
           >
             <X className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>

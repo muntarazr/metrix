@@ -101,7 +101,7 @@ export function HeaderCard({
           <button
             onClick={onCreate}
             disabled={busyAction !== null}
-            className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-sm transition-colors hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground shadow-xs shadow-primary/25 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)] transition-all hover:bg-primary/90 active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background disabled:opacity-60 cursor-pointer"
           >
             {busyAction === 'create' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
             {t.createChallenge}
@@ -113,13 +113,13 @@ export function HeaderCard({
               onChange={(event) => onJoinCodeChange(event.target.value.toUpperCase())}
               placeholder={t.challengeCodePlaceholder}
               maxLength={8}
-              className="h-10 w-full sm:w-auto sm:flex-1 min-w-0 rounded-xl border border-border bg-card px-3 py-2.5 text-base sm:text-sm font-mono tracking-[0.18em] text-foreground outline-none focus:ring-1 focus:ring-primary/25"
+              className="h-10 w-full sm:w-auto sm:flex-1 min-w-0 rounded-xl border border-border/70 bg-card px-3 py-2.5 text-base sm:text-sm font-mono tracking-[0.18em] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background"
               dir="ltr"
             />
             <button
               onClick={onJoin}
               disabled={busyAction !== null || joinCode.trim().length < 8}
-                  className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-muted px-3 text-xs font-semibold text-muted-foreground transition-colors hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
+              className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-border/70 bg-muted/60 px-3 text-xs font-semibold text-foreground transition-all hover:bg-muted active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background disabled:opacity-50 cursor-pointer"
             >
               {busyAction === 'join' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
               {t.joinByCode}
@@ -133,7 +133,7 @@ export function HeaderCard({
           <div className="rounded-xl border border-border/70 bg-background p-3 sm:p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <div className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{ui.inviteLabel}</div>
+                <div className="text-xs font-semibold ltr:uppercase ltr:tracking-[0.14em] rtl:tracking-normal rtl:normal-case text-muted-foreground">{ui.inviteLabel}</div>
                 <div
                   className="mt-1 text-base font-bold tracking-[0.22em] text-foreground sm:text-lg"
                   dir="ltr"
@@ -145,7 +145,7 @@ export function HeaderCard({
                 <button
                   onClick={onCopyInvite}
                   disabled={!snapshot.inviteCode}
-              className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-muted px-3 text-xs font-semibold text-muted-foreground transition-colors hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
+                  className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-border/70 bg-muted/60 px-3 text-xs font-semibold text-foreground transition-all hover:bg-muted active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background disabled:opacity-50 cursor-pointer"
                 >
                   {copied ? <Check className="h-4 w-4 text-chart-2" /> : <Copy className="h-4 w-4" />}
                   {copied ? t.challengeCodeCopied : t.copyCode}
@@ -153,7 +153,7 @@ export function HeaderCard({
                 <button
                   onClick={() => setConfirmCancel(true)}
                   disabled={busyAction !== null}
-                  className="flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-destructive/25 bg-destructive/12 px-3 text-xs font-semibold text-destructive transition-colors hover:opacity-90 active:scale-[0.98] disabled:opacity-50"
+                  className="flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-destructive/25 bg-destructive/10 px-3 text-xs font-semibold text-destructive transition-all hover:bg-destructive/15 active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2 ring-offset-background disabled:opacity-50 cursor-pointer"
                 >
                   <X className="h-3.5 w-3.5" />
                   {t.cancelChallenge}
@@ -174,14 +174,14 @@ export function HeaderCard({
                 <button
                   onClick={() => { setConfirmCancel(false); onCancelPending(); }}
                   disabled={busyAction !== null}
-                  className="flex h-10 sm:h-8 items-center justify-center gap-1.5 rounded-lg bg-destructive px-3 text-xs font-bold text-destructive-foreground transition-colors hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
+                  className="flex h-10 sm:h-9 items-center justify-center gap-1.5 rounded-xl bg-destructive px-3.5 text-xs font-semibold text-destructive-foreground transition-all hover:bg-destructive/90 active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2 ring-offset-background disabled:opacity-50 cursor-pointer"
                 >
                   {busyAction === 'end' ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                   {t.cancelChallengeConfirmAction}
                 </button>
                 <button
                   onClick={() => setConfirmCancel(false)}
-                  className="flex h-10 sm:h-8 items-center justify-center rounded-lg border border-border bg-muted px-3 text-xs font-semibold text-muted-foreground transition-colors hover:opacity-90 active:scale-[0.98]"
+                  className="flex h-10 sm:h-9 items-center justify-center rounded-xl border border-border/70 bg-muted/60 px-3.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-all hover:bg-muted active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background cursor-pointer"
                 >
                   {t.challengeEndConfirmCancel}
                 </button>
@@ -206,14 +206,14 @@ export function HeaderCard({
           </div>
 
           <div className={cn('flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between', embedded ? 'mt-2.5' : 'mt-3')}>
-            <div className="inline-flex items-center gap-2 rounded-lg border border-border/70 bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
+            <div className="inline-flex items-center gap-2 rounded-xl border border-border/50 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
               <Zap className="h-3.5 w-3.5 text-primary" />
               {t.challengeLiveNow}
             </div>
             <button
               onClick={onRequestEnd}
               disabled={busyAction !== null}
-              className="flex h-10 items-center justify-center gap-2 rounded-xl border border-destructive/25 bg-destructive/12 px-3 text-xs font-semibold text-destructive transition-colors hover:opacity-90 active:scale-[0.98] disabled:opacity-60"
+              className="flex h-10 items-center justify-center gap-2 rounded-xl border border-destructive/25 bg-destructive/10 px-3.5 text-xs font-semibold text-destructive transition-all hover:bg-destructive/15 active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-destructive focus-visible:ring-offset-2 ring-offset-background disabled:opacity-50 cursor-pointer"
             >
               {busyAction === 'end' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Flag className="h-4 w-4" />}
               {t.endChallenge}
@@ -234,7 +234,7 @@ export function HeaderCard({
             onClick={onCreate}
             disabled={busyAction !== null}
             className={cn(
-              'flex w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-primary-foreground shadow-sm transition-colors hover:opacity-90 active:scale-[0.98] disabled:opacity-60',
+              'flex w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground shadow-xs shadow-primary/25 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)] transition-all hover:bg-primary/90 active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background disabled:opacity-60 cursor-pointer touch-manipulation select-none',
               embedded ? 'mt-2.5 h-9' : 'mt-3 h-10',
             )}
           >

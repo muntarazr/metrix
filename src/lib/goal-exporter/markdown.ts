@@ -267,17 +267,19 @@ export function generateGoalMarkdownDossier(
 
             // Breakdown if present
             if (log.breakdown && typeof log.breakdown === 'object') {
-                const items = Array.isArray(log.breakdown.items)
-                    ? log.breakdown.items
+                const bd = log.breakdown as { items?: unknown[] };
+                const items = Array.isArray(bd.items)
+                    ? bd.items
                     : Array.isArray(log.breakdown)
                         ? log.breakdown
                         : [];
                 if (items.length > 0) {
                     md += `**${isArabic ? 'تفصيل إنجاز المهام والنقاط الممنوحة:' : 'Tasks Score Breakdown:'}**\n`;
-                    items.forEach((item: any) => {
-                        const name = item.task_description || item.task_name || item.title || (isArabic ? 'مهمة' : 'Task');
-                        const pts = item.points || item.awarded_points || 0;
-                        const tier = item.tier || item.evidence_level || '';
+                    items.forEach((item: unknown) => {
+                        const it = (typeof item === 'object' && item !== null) ? (item as Record<string, unknown>) : {};
+                        const name = (it.task_description as string) || (it.task_name as string) || (it.title as string) || (isArabic ? 'مهمة' : 'Task');
+                        const pts = Number(it.points || it.awarded_points) || 0;
+                        const tier = (it.tier as string) || (it.evidence_level as string) || '';
                         md += `  - **${name}**: +${pts} pts ${tier ? `[${tier}]` : ''}\n`;
                     });
                     md += `\n`;
@@ -321,12 +323,14 @@ export function generateGoalMarkdownDossier(
                 md += `> 🧭 ${fa.answer_coaching.trim().replace(/\n/g, '\n> ')}\n\n`;
             }
 
-            if (fa.suggestions && (Array.isArray(fa.suggestions) || Array.isArray(fa.suggestions.quick_options))) {
-                const list = Array.isArray(fa.suggestions) ? fa.suggestions : fa.suggestions.quick_options;
+            if (fa.suggestions && typeof fa.suggestions === 'object') {
+                const sg = fa.suggestions as { quick_options?: unknown[] };
+                const list = Array.isArray(fa.suggestions) ? fa.suggestions : (Array.isArray(sg.quick_options) ? sg.quick_options : []);
                 if (list.length > 0) {
                     md += `*${isArabic ? 'الخيارات والاقتراحات الاسترشادية:' : 'Guidance suggestions:'}*\n`;
-                    list.forEach((s: any) => {
-                        const sText = typeof s === 'string' ? s : s?.label || s?.text;
+                    list.forEach((s: unknown) => {
+                        const sObj = (typeof s === 'object' && s !== null) ? (s as Record<string, unknown>) : null;
+                        const sText = typeof s === 'string' ? s : ((sObj?.label as string) || (sObj?.text as string));
                         if (sText) md += `  - ${sText}\n`;
                     });
                     md += `\n`;

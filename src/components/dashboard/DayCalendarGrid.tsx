@@ -41,7 +41,6 @@ export default function DayCalendarGrid({
   dailyCap,
   language = "ar",
   loading = false,
-  onViewLogDetails: _onViewLogDetails,
   streakFreezes = [],
   className,
 }: DayCalendarGridProps) {

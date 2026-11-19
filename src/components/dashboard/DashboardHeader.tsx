@@ -27,7 +27,7 @@ import {
   localeWithEnglishDigits,
   textDirectionFor,
 } from "@/lib/utils";
-import { getGoalEndDaysChip, calendarDaysUntilGoalEnd } from "@/lib/goal-dates";
+import { getGoalEndDaysChip } from "@/lib/goal-dates";
 import { translations, type Language } from "@/lib/translations";
 import { getGoalIcon, GoalIconPicker } from "../goal/IconPicker";
 import GoalProgressBar from "@/components/shared/GoalProgressBar";
@@ -98,7 +98,7 @@ export default function DashboardHeader({
   return (
     <div
       className={cn(
-        "rounded-xl border border-border/70 bg-card p-2 min-[360px]:p-3 sm:p-4 shadow-xs flex flex-col transition-all duration-200 gap-2 min-[360px]:gap-2.5 sm:gap-3",
+        "rounded-xl border border-border/50 bg-card p-3 sm:p-4 shadow-sm flex flex-col transition-all duration-200 gap-2 min-[360px]:gap-2.5 sm:gap-3",
         showGoalDetails && "gap-2.5 min-[360px]:gap-3 sm:gap-4",
       )}
     >
@@ -113,7 +113,7 @@ export default function DashboardHeader({
           >
             <button
               aria-label={isArabic ? "تغيير أيقونة الهدف" : "Change goal icon"}
-              className="h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 sm:h-10 sm:w-10 p-1.5 min-[360px]:p-2 shrink-0 bg-muted/40 text-foreground hover:bg-muted/70 transition-all duration-150 rounded-xl flex items-center justify-center cursor-pointer border border-border/80 shadow-xs active:scale-95"
+              className="h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 sm:h-10 sm:w-10 p-1.5 min-[360px]:p-2 shrink-0 bg-muted/40 text-foreground hover:bg-muted/70 transition-all duration-150 rounded-xl flex items-center justify-center cursor-pointer border border-border/50 shadow-xs active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background"
             >
               <span className="transition-transform duration-200 hover:scale-110">
                 {getGoalIcon(goal.icon)}
@@ -217,7 +217,7 @@ export default function DashboardHeader({
           <DropdownMenu dir={isArabic ? "rtl" : "ltr"}>
             <DropdownMenuTrigger asChild>
               <button
-                className="h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 rounded-lg bg-card hover:bg-accent text-foreground transition-all duration-150 border border-border/70 shadow-xs flex items-center justify-center cursor-pointer active:scale-95 touch-manipulation select-none"
+                className="h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 rounded-xl bg-card hover:bg-accent text-foreground transition-all duration-150 border border-border/50 shadow-xs flex items-center justify-center cursor-pointer active:scale-[0.98] touch-manipulation select-none outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background"
                 title={isArabic ? "خيارات الهدف" : "Goal Options"}
                 aria-label={isArabic ? "خيارات الهدف" : "Goal Options"}
               >
@@ -226,7 +226,7 @@ export default function DashboardHeader({
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align={isArabic ? "start" : "end"}
-              className={cn("w-52", isArabic && "text-right")}
+              className="w-52 text-start"
             >
               <DropdownMenuItem
                 onClick={onTogglePin}
@@ -301,9 +301,9 @@ export default function DashboardHeader({
           className="pt-2.5 sm:pt-3 border-t border-border/70 animate-in fade-in slide-in-from-top-3 duration-300 max-h-[32dvh] overflow-y-auto overscroll-contain scrollbar-thin sm:max-h-none sm:overflow-visible"
           dir={isArabic ? "rtl" : "ltr"}
         >
-          <div className="grid grid-cols-2 min-[400px]:grid-cols-3 gap-1.5 sm:gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-2 min-[400px]:grid-cols-3 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 sm:gap-2">
             <div className="bg-muted/40 rounded-xl p-2.5 border border-border/70 hover:border-border transition-all duration-200 group shadow-xs">
-              <p className="text-[9.5px] text-muted-foreground font-semibold mb-0.5 uppercase tracking-wider">
+              <p className="text-[9.5px] text-muted-foreground font-semibold mb-0.5 ltr:uppercase ltr:tracking-wider rtl:tracking-normal rtl:normal-case">
                 {isArabic ? "تاريخ البدء" : "Start Date"}
               </p>
               <p className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
@@ -315,7 +315,7 @@ export default function DashboardHeader({
               </p>
             </div>
             <div className="bg-muted/40 rounded-xl p-2.5 border border-border/70 hover:border-border transition-all duration-200 group shadow-xs">
-              <p className="text-[9.5px] text-muted-foreground font-semibold mb-0.5 uppercase tracking-wider">
+              <p className="text-[9.5px] text-muted-foreground font-semibold mb-0.5 ltr:uppercase ltr:tracking-wider rtl:tracking-normal rtl:normal-case">
                 {isArabic ? "تاريخ الانتهاء" : "End Date"}
               </p>
               <p className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
@@ -326,7 +326,7 @@ export default function DashboardHeader({
               </p>
             </div>
             <div className="bg-muted/40 rounded-xl p-2.5 border border-border/70 hover:border-border transition-all duration-200 group shadow-xs">
-              <p className="text-[9.5px] text-muted-foreground font-semibold mb-0.5 uppercase tracking-wider">
+              <p className="text-[9.5px] text-muted-foreground font-semibold mb-0.5 ltr:uppercase ltr:tracking-wider rtl:tracking-normal rtl:normal-case">
                 {isArabic ? "الوقت المتبقي" : "Remaining Time"}
               </p>
               <p className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
@@ -338,7 +338,7 @@ export default function DashboardHeader({
               </p>
             </div>
             <div className="bg-muted/40 rounded-xl p-2.5 border border-border/70 hover:border-border transition-all duration-200 group shadow-xs">
-              <p className="text-[9.5px] text-muted-foreground font-semibold mb-0.5 uppercase tracking-wider">
+              <p className="text-[9.5px] text-muted-foreground font-semibold mb-0.5 ltr:uppercase ltr:tracking-wider rtl:tracking-normal rtl:normal-case">
                 {isArabic ? "النقاط الحالية" : "Current Points"}
               </p>
               <p className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
@@ -346,7 +346,7 @@ export default function DashboardHeader({
               </p>
             </div>
             <div className="bg-muted/40 rounded-xl p-2.5 border border-border/70 hover:border-border transition-all duration-200 group shadow-xs">
-              <p className="text-[9.5px] text-muted-foreground font-semibold mb-0.5 uppercase tracking-wider">
+              <p className="text-[9.5px] text-muted-foreground font-semibold mb-0.5 ltr:uppercase ltr:tracking-wider rtl:tracking-normal rtl:normal-case">
                 {isArabic ? "النقاط المستهدفة" : "Target Points"}
               </p>
               <p className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
@@ -354,17 +354,25 @@ export default function DashboardHeader({
               </p>
             </div>
             <div className="bg-muted/40 rounded-xl p-2.5 border border-border/70 hover:border-border transition-all duration-200 group shadow-xs">
-              <p className="text-[9.5px] text-muted-foreground font-semibold mb-0.5 uppercase tracking-wider">
+              <p className="text-[9.5px] text-muted-foreground font-semibold mb-0.5 ltr:uppercase ltr:tracking-wider rtl:tracking-normal rtl:normal-case">
                 {isArabic ? "الحالة" : "Status"}
               </p>
               <p className="text-xs font-bold text-foreground capitalize group-hover:text-primary transition-colors">
-                {goal.status}
+                {isArabic
+                  ? goal.status === "completed"
+                    ? "مكتمل"
+                    : goal.status === "active"
+                      ? "نشط"
+                      : goal.status === "paused"
+                        ? "متوقف مؤقتاً"
+                        : goal.status
+                  : goal.status}
               </p>
             </div>
           </div>
           {goal.ai_summary && (
             <div className="mt-3 bg-primary/5 rounded-xl p-3 border border-primary/20 hover:border-primary/30 transition-all shadow-xs">
-              <p className="text-[9.5px] text-primary font-bold mb-1 uppercase tracking-wider">
+              <p className="text-[9.5px] text-primary font-bold mb-1 ltr:uppercase ltr:tracking-wider rtl:tracking-normal rtl:normal-case">
                 {t.goalDescription}
               </p>
               <p className="text-xs text-foreground/85 leading-relaxed font-medium">

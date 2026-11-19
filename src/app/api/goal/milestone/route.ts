@@ -322,6 +322,7 @@ function buildFallbackSuggestions(params: {
   count: number;
   excludeNames: Set<string>;
   lastRejectionReason?: string;
+  customPrompt?: string;
 }): SuggestedMilestoneDto[] {
   const {
     goalTitle,
@@ -332,6 +333,7 @@ function buildFallbackSuggestions(params: {
     count,
     excludeNames,
     lastRejectionReason,
+    customPrompt,
   } = params;
   const isAr = language === "ar";
   const primaryTask = taskDescriptions[0] || goalTitle;
@@ -442,6 +444,24 @@ function buildFallbackSuggestions(params: {
         },
       ];
 
+  if (customPrompt && customPrompt.trim()) {
+    const trimmed = customPrompt.trim();
+    pool.unshift({
+      name: isAr
+        ? (trimmed.length > 40 ? `${trimmed.slice(0, 38)}…` : trimmed)
+        : (trimmed.length > 40 ? `${trimmed.slice(0, 38)}…` : trimmed),
+      description: isAr
+        ? `إنجاز نوعي مخصص بناءً على طلبك: "${trimmed}" لتعزيز هدف "${goalTitle}" بمخرج تطبيقي واضح.`
+        : `Custom milestone based on your request: "${trimmed}" to advance "${goalTitle}".`,
+      shortDescription: isAr
+        ? `إنجاز مخصص وفق طلبك: ${trimmed.slice(0, 30)}`
+        : `Custom milestone: ${trimmed.slice(0, 30)}`,
+      tier: "major",
+      multiplier: 5,
+      accentColor: "emerald",
+    });
+  }
+
   const filtered = pool.filter((item) => !excludeNames.has(item.name.trim().toLowerCase()));
   const chosen = (filtered.length > 0 ? filtered : pool).slice(0, count);
 
@@ -495,6 +515,13 @@ async function handleSuggestMilestones(
         .filter(Boolean)
         .slice(0, 20)
     : [];
+
+  const customPrompt =
+    typeof body.customPrompt === "string"
+      ? body.customPrompt.slice(0, 500).trim()
+      : typeof body.userPrompt === "string"
+        ? body.userPrompt.slice(0, 500).trim()
+        : "";
 
   const auth = await requireUser(req);
   if (auth.error) return auth.error;
@@ -587,6 +614,7 @@ async function handleSuggestMilestones(
           count: requestedCount,
           excludeNames,
           lastRejectionReason: lastRejection?.reason,
+          customPrompt,
         }),
       });
     }
@@ -599,15 +627,22 @@ CRITICAL RULES:
 1. CONSISTENCY WITH GOAL & TASKS:
    - Every suggested milestone MUST be directly derived from the user's Goal Title, AI Summary, and Regular Tasks.
    - A milestone is a special achievement worth 3x to 8x a normal daily task (e.g., a focused sprint, a tangible mini-project, a practical test, or a deep synthesis session), NOT something impossible or unrelated.
-2. RESPECT REJECTION REASONS (MOST IMPORTANT):
+${
+  customPrompt
+    ? `2. USER TARGET DIRECTION & CUSTOM PROPOSAL REQUEST (TOP PRIORITY):
+   - The user explicitly requested milestones targeting this specific focus/type: "${customPrompt}".
+   - You MUST design the proposed milestones around this specific theme and direction so they can actually achieve them rather than spending credits on unwanted proposals!`
+    : ""
+}
+${customPrompt ? "3" : "2"}. RESPECT REJECTION REASONS (MOST IMPORTANT):
    - If the user rejected previous suggestions and gave a reason (e.g. "too hard right now", "takes too much time", "not aligned with my current level", "already did this"), you MUST adapt immediately!
    - If they said a milestone was too big/hard, propose smaller, more approachable, well-scoped milestones ('minor' tier, 3x-4x effort) that feel immediately doable.
    - NEVER repeat any milestone from COMPLETED_MILESTONES, CURRENTLY_SHOWN_MILESTONES, or REJECTED_MILESTONES.
-3. TIERS & MULTIPLIERS:
+${customPrompt ? "4" : "3"}. TIERS & MULTIPLIERS:
    - "minor": 3x-4x daily effort (approachable big win)
    - "major": 5x-7x daily effort (significant milestone)
    - "legendary": 8x-10x daily effort (major phase breakthrough)
-4. LANGUAGE:
+${customPrompt ? "5" : "4"}. LANGUAGE:
    - Respond entirely in ${language === "ar" ? "clear, natural Arabic" : "English"}.
 
 OUTPUT JSON ONLY:
@@ -629,7 +664,11 @@ OUTPUT JSON ONLY:
 GOAL TITLE: ${goal.title}
 GOAL SUMMARY: ${goal.ai_summary || ""}
 CURRENT PROGRESS: ${goal.current_points || 0} / ${targetPoints} points
-
+${
+  customPrompt
+    ? `\nUSER SPECIFIC FOCUS / CUSTOM PROPOSAL REQUEST:\n"${customPrompt}"\n(CRITICAL: Tailor the suggestions specifically to what the user wants to accomplish!)\n`
+    : ""
+}
 REGULAR TASKS:
 ${JSON.stringify(taskDescriptions.slice(0, 25), null, 2)}
 
@@ -718,6 +757,7 @@ ${JSON.stringify(rejectedSuggestions, null, 2)}
         count: requestedCount,
         excludeNames,
         lastRejectionReason: lastRejection?.reason,
+        customPrompt,
       }),
     });
   }
@@ -733,8 +773,9 @@ async function handleClaimSuggestedMilestone(
   const milestoneName = trimString(body.name, MAX_MILESTONE_NAME_LENGTH);
   if (!milestoneName) return badRequest("Missing or invalid milestone name");
 
-  const description =
-    trimString(body.description, MAX_USER_INPUT_LENGTH) || milestoneName;
+  const userNote = trimString(body.userNote, 2000);
+  const rawDesc = trimString(body.description, MAX_USER_INPUT_LENGTH) || milestoneName;
+  const description = userNote ? `${rawDesc}\n\nملاحظة الإنجاز: ${userNote}` : rawDesc;
   const shortDescription =
     trimString(body.shortDescription, 240) ||
     (description.length > 120 ? `${description.slice(0, 120)}…` : description);

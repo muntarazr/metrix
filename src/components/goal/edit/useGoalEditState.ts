@@ -66,7 +66,7 @@ export function useGoalEditState(
     setActiveTab('manual');
     setAiInstruction('');
     setTaskChanges([]);
-  }, [goal?.id, open]);
+  }, [goal, open]);
 
   // Load the goal's tasks, plus how much history each one carries.
   useEffect(() => {
@@ -122,26 +122,17 @@ export function useGoalEditState(
     return () => {
       cancelled = true;
     };
-  }, [goal?.id, open]);
+  }, [goal, open, supabase]);
 
   const totalDays = getGoalDays(startDate, endDate);
   const parsedTargetPoints = Number(targetPoints);
-  const parsedCurrentPoints = Number(currentPoints);
 
   const safePreviewTargetPoints = Number.isFinite(parsedTargetPoints) && parsedTargetPoints > 0
     ? Math.round(parsedTargetPoints)
     : 0;
 
-  const safeCurrentPoints = Number.isFinite(parsedCurrentPoints) && parsedCurrentPoints >= 0
-    ? Math.round(parsedCurrentPoints)
-    : 0;
-
   const suggestedDailyPoints = safePreviewTargetPoints > 0 && totalDays > 0
     ? Math.max(1, Math.round(safePreviewTargetPoints / totalDays))
-    : 0;
-
-  const currentProgressPercent = safePreviewTargetPoints > 0
-    ? Math.min(100, Math.max(0, Math.round((safeCurrentPoints / safePreviewTargetPoints) * 100)))
     : 0;
 
   const remainingDaysChip = useMemo(() => {

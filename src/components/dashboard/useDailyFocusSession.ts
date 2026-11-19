@@ -17,6 +17,35 @@ import type { MainTask, TaskRow } from "@/lib/task-hierarchy";
 import type { ActivityLog, Goal } from "./types";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+interface RawDailyFocusSuggestionPayload {
+  items?: Array<{
+    id?: string;
+    title?: string;
+    action_summary?: string;
+    reason?: string;
+  }>;
+  quick_options?: string[];
+  applied_ids?: string[];
+  addedSuggestionIds?: string[];
+  rejected_ids?: string[];
+}
+
+function parseRawSuggestionsPayload(currentSuggestions: unknown): {
+  rawItems: unknown[];
+  quickOptions: string[];
+} {
+  let rawItems: unknown[] = [];
+  let quickOptions: string[] = [];
+  if (currentSuggestions && typeof currentSuggestions === "object" && currentSuggestions !== null) {
+    const s = currentSuggestions as RawDailyFocusSuggestionPayload;
+    rawItems = Array.isArray(s.items) ? s.items : [];
+    quickOptions = Array.isArray(s.quick_options) ? s.quick_options : [];
+  } else if (Array.isArray(currentSuggestions)) {
+    rawItems = currentSuggestions;
+  }
+  return { rawItems, quickOptions };
+}
+
 interface UseDailyFocusSessionOptions {
   goal: Goal;
   tasks: TaskRow[];
@@ -185,7 +214,7 @@ export function useDailyFocusSession({
       let existingApplied: string[] = [];
       let existingRejected: string[] = [];
       if (todayDailyFocusRow && typeof todayDailyFocusRow.suggestions === "object" && todayDailyFocusRow.suggestions !== null) {
-        const s = todayDailyFocusRow.suggestions as any;
+        const s = todayDailyFocusRow.suggestions as RawDailyFocusSuggestionPayload;
         if (Array.isArray(s.applied_ids)) existingApplied = s.applied_ids;
         else if (Array.isArray(s.addedSuggestionIds)) existingApplied = s.addedSuggestionIds;
         if (Array.isArray(s.rejected_ids)) existingRejected = s.rejected_ids;
@@ -270,17 +299,19 @@ export function useDailyFocusSession({
           if (
             row.suggestions &&
             typeof row.suggestions === "object" &&
-            Array.isArray((row.suggestions as any).rejected_ids) &&
-            Array.isArray((row.suggestions as any).items)
+            row.suggestions !== null
           ) {
-            const rejectedIds: string[] = (row.suggestions as any).rejected_ids;
-            return (row.suggestions as any).items
-              .filter((item: any) => rejectedIds.includes(item?.id))
-              .map((item: any) => ({
-                title: item?.title,
-                action_summary: item?.action_summary,
-                reason: item?.reason,
-              }));
+            const s = row.suggestions as RawDailyFocusSuggestionPayload;
+            if (Array.isArray(s.rejected_ids) && Array.isArray(s.items)) {
+              const rejectedIds = s.rejected_ids;
+              return s.items
+                .filter((item) => item?.id && rejectedIds.includes(item.id))
+                .map((item) => ({
+                  title: item?.title,
+                  action_summary: item?.action_summary,
+                  reason: item?.reason,
+                }));
+            }
           }
           return [];
         });
@@ -592,7 +623,7 @@ export function useDailyFocusSession({
           const targetTask = tasks.find(
             (t) => t.id === suggestion.target_task_id,
           );
-          const patch: Record<string, any> = {};
+          const patch: Record<string, unknown> = {};
 
           if (
             suggestion.changes?.completion_criteria !== undefined &&
@@ -654,21 +685,9 @@ export function useDailyFocusSession({
             dailyFocus?.rejectedSuggestionIds || []
           ).filter((id) => id !== suggestionId);
 
-          const currentSuggestions = todayDailyFocusRow?.suggestions;
-          let rawItems: any[] = [];
-          let quickOptions: any[] = [];
-          if (currentSuggestions && typeof currentSuggestions === "object") {
-            rawItems = Array.isArray((currentSuggestions as any).items)
-              ? (currentSuggestions as any).items
-              : [];
-            quickOptions = Array.isArray(
-              (currentSuggestions as any).quick_options,
-            )
-              ? (currentSuggestions as any).quick_options
-              : [];
-          } else if (Array.isArray(currentSuggestions)) {
-            rawItems = currentSuggestions;
-          }
+          const { rawItems, quickOptions } = parseRawSuggestionsPayload(
+            todayDailyFocusRow?.suggestions,
+          );
 
           await supabase
             .from("daily_focus_answers")
@@ -770,19 +789,9 @@ export function useDailyFocusSession({
           dailyFocus?.rejectedSuggestionIds || []
         ).filter((id) => id !== suggestionId);
 
-        const currentSuggestions = todayDailyFocusRow?.suggestions;
-        let rawItems: any[] = [];
-        let quickOptions: any[] = [];
-        if (currentSuggestions && typeof currentSuggestions === "object") {
-          rawItems = Array.isArray((currentSuggestions as any).items)
-            ? (currentSuggestions as any).items
-            : [];
-          quickOptions = Array.isArray((currentSuggestions as any).quick_options)
-            ? (currentSuggestions as any).quick_options
-            : [];
-        } else if (Array.isArray(currentSuggestions)) {
-          rawItems = currentSuggestions;
-        }
+        const { rawItems, quickOptions } = parseRawSuggestionsPayload(
+          todayDailyFocusRow?.suggestions,
+        );
 
         await supabase
           .from("daily_focus_answers")
@@ -853,19 +862,9 @@ export function useDailyFocusSession({
         ]),
       );
 
-      const currentSuggestions = todayDailyFocusRow?.suggestions;
-      let rawItems: any[] = [];
-      let quickOptions: any[] = [];
-      if (currentSuggestions && typeof currentSuggestions === "object") {
-        rawItems = Array.isArray((currentSuggestions as any).items)
-          ? (currentSuggestions as any).items
-          : [];
-        quickOptions = Array.isArray((currentSuggestions as any).quick_options)
-          ? (currentSuggestions as any).quick_options
-          : [];
-      } else if (Array.isArray(currentSuggestions)) {
-        rawItems = currentSuggestions;
-      }
+      const { rawItems, quickOptions } = parseRawSuggestionsPayload(
+        todayDailyFocusRow?.suggestions,
+      );
 
       await supabase
         .from("daily_focus_answers")
@@ -916,19 +915,9 @@ export function useDailyFocusSession({
         dailyFocus?.addedSuggestionIds ||
         [];
 
-      const currentSuggestions = todayDailyFocusRow?.suggestions;
-      let rawItems: any[] = [];
-      let quickOptions: any[] = [];
-      if (currentSuggestions && typeof currentSuggestions === "object") {
-        rawItems = Array.isArray((currentSuggestions as any).items)
-          ? (currentSuggestions as any).items
-          : [];
-        quickOptions = Array.isArray((currentSuggestions as any).quick_options)
-          ? (currentSuggestions as any).quick_options
-          : [];
-      } else if (Array.isArray(currentSuggestions)) {
-        rawItems = currentSuggestions;
-      }
+      const { rawItems, quickOptions } = parseRawSuggestionsPayload(
+        todayDailyFocusRow?.suggestions,
+      );
 
       await supabase
         .from("daily_focus_answers")

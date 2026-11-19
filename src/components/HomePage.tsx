@@ -1,8 +1,6 @@
 "use client";
 
 import { useState, useCallback, useEffect, useMemo } from "react";
-import type { Language } from "@/lib/translations";
-import type { GoalTaskStats } from "@/app/page";
 import { BrandLockup } from "@/components/brand/Logo";
 import { createClient } from "@/utils/supabase/client";
 import { useHomeDailyFocus } from "@/hooks/useHomeDailyFocus";
@@ -185,7 +183,7 @@ export default function HomePage({
 
   return (
     <div
-      className="mx-auto flex flex-1 min-h-0 h-full w-full max-w-4xl lg:max-w-[1041px] flex-col gap-2.5 sm:gap-3 md:gap-3.5 px-0.5 sm:px-1 pt-6 sm:pt-10 md:pt-14 pb-0.5 sm:pb-1"
+      className="mx-auto flex flex-1 min-h-0 h-full w-full max-w-4xl lg:max-w-5xl 2xl:max-w-6xl flex-col gap-2.5 sm:gap-3 md:gap-3.5 px-0.5 sm:px-1 pt-1 sm:pt-2 md:pt-3 pb-0.5 sm:pb-1"
       dir={isArabic ? "rtl" : "ltr"}
     >
       {/* Upper Focus Group: Header with Logo + Dual Mode Input */}

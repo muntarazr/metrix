@@ -28,7 +28,6 @@ export interface ReviewTaskCardProps {
 
 export default function ReviewTaskCard({
     task,
-    index,
     isArabic,
     isReplacingTask = false,
     onUpdate,
@@ -39,9 +38,9 @@ export default function ReviewTaskCard({
         <div
             className={cn(
                 PANEL_SURFACE,
-                "rounded-2xl border transition-all p-3.5 space-y-3",
+                "rounded-xl border transition-all p-3.5 space-y-3",
                 task.included
-                    ? "border-border/80 bg-card shadow-xs"
+                    ? "border-border/50 bg-card shadow-xs"
                     : "border-border/40 bg-muted/20 opacity-60"
             )}
         >
