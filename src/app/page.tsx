@@ -322,7 +322,6 @@ export default function Home() {
       <WelcomeDialog
         language={language}
         user={user}
-        goalsCount={goals.length}
         onOpenChange={setIsWelcomeTourOpen}
       />
       <div

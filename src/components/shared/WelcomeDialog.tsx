@@ -1,13 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import FounderDialog from './FounderDialog';
+import { ONBOARDING_STAGE_KEY, onboardingStorageKey, resolveOnboardingStage, type OnboardingStage } from '@/lib/onboarding';
 import type { User } from '@supabase/supabase-js';
 import { createClient } from '@/utils/supabase/client';
 import { BrandLockup } from '@/components/brand/Logo';
 import { ArrowLeft, ArrowRight, ListChecks, Sparkles, Swords, TrendingUp } from 'lucide-react';
 import type { Language } from '@/lib/translations';
-
-const STORAGE_KEY = 'metrix_onboarding_seen';
 
 interface Slide {
   icon?: React.ComponentType<{ className?: string }>;
@@ -78,155 +78,69 @@ const COPY = {
 interface WelcomeDialogProps {
   language?: Language;
   user?: User | null;
-  goalsCount?: number;
   onOpenChange?: (open: boolean) => void;
-}
-
-/**
- * Whether the tour has already been dismissed on this device.
- *
- * Read through useSyncExternalStore rather than a setState-in-effect: the
- * server snapshot reports "already seen", so the markup matches on hydration
- * and the tour never flashes for a returning user.
- */
-function useTourSeen() {
-  return useSyncExternalStore(
-    () => () => {},
-    () => localStorage.getItem(STORAGE_KEY) !== null,
-    () => true,
-  );
 }
 
 export default function WelcomeDialog({
   language = 'ar',
-  user: userProp,
-  goalsCount,
+  user,
   onOpenChange,
 }: WelcomeDialogProps) {
-  const seen = useTourSeen();
-  const [dismissed, setDismissed] = useState(false);
-  const [accountChecked, setAccountChecked] = useState(seen);
-  const [accountSeen, setAccountSeen] = useState(false);
+  const [state, setState] = useState<{ userId: string; stage: OnboardingStage } | null>(null);
   const [step, setStep] = useState(0);
-  const isVisible = accountChecked && !accountSeen && !seen && !dismissed;
+  const pendingWrite = useRef<Promise<void>>(Promise.resolve());
+  const activeUserId = useRef<string | null>(null);
+  const stage = state && user && state.userId === user.id ? state.stage : null;
+  const isVisible = stage === 'tour';
+  const isOpen = stage === 'tour' || stage === 'founder';
 
-  // Notify parent of visibility changes so the navigation bar can be hidden
-  // while the 5 onboarding steps are active, and displayed once completed or skipped.
   useEffect(() => {
-    onOpenChange?.(isVisible);
-    return () => {
-      onOpenChange?.(false);
-    };
-  }, [isVisible, onOpenChange]);
+    onOpenChange?.(isOpen);
+    return () => onOpenChange?.(false);
+  }, [isOpen, onOpenChange]);
 
-  // Completion is tied to the account, not just this device: a returning
-  // user on a new browser or someone signing in again should never see the onboarding tour.
+  // Serialize writes so a quick dismissal cannot let an older write overwrite "done".
+  const persist = useCallback((userId: string, next: OnboardingStage) => {
+    try {
+      localStorage.setItem(onboardingStorageKey(userId), next);
+    } catch (error) {
+      console.warn('Could not cache onboarding progress:', error);
+    }
+    pendingWrite.current = pendingWrite.current.then(async () => {
+      const supabase = createClient();
+      const { data: session } = await supabase.auth.getUser();
+      if (activeUserId.current !== userId || session.user?.id !== userId) return;
+      const { error } = await supabase.auth.updateUser({ data: { [ONBOARDING_STAGE_KEY]: next, ...(next === 'done' ? { onboarding_seen: true } : {}) } });
+      if (error) console.warn('Could not save onboarding progress:', error.message);
+    }).catch((error) => {
+      console.warn('Could not save onboarding progress:', error);
+    });
+  }, []);
+
   useEffect(() => {
-    if (seen) return;
-
-    let cancelled = false;
-    const supabase = createClient();
-
-    const evaluateUser = async () => {
-      try {
-        let currentUser = userProp;
-        if (!currentUser) {
-          const { data } = await supabase.auth.getUser();
-          currentUser = data.user;
-        }
-
-        if (cancelled) return;
-
-        if (!currentUser) {
-          // If no user is logged in, don't show the onboarding tour
-          setAccountSeen(true);
-          setAccountChecked(true);
-          return;
-        }
-
-        // Check if user is returning based on metadata, goalsCount, or account age (> 2 minutes)
-        let isExisting = Boolean(currentUser.user_metadata?.onboarding_seen);
-
-        if (!isExisting && typeof goalsCount === 'number' && goalsCount > 0) {
-          isExisting = true;
-        }
-
-        if (!isExisting && currentUser.created_at) {
-          const accountAgeMs = Date.now() - new Date(currentUser.created_at).getTime();
-          if (accountAgeMs > 2 * 60 * 1000) {
-            isExisting = true;
-          }
-        }
-
-        // Double-check database for existing goals if still undecided
-        if (!isExisting) {
-          const { count } = await supabase
-            .from('goals')
-            .select('id', { count: 'exact', head: true })
-            .eq('user_id', currentUser.id);
-
-          if (count && count > 0) {
-            isExisting = true;
-          }
-        }
-
-        if (isExisting) {
-          try {
-            localStorage.setItem(STORAGE_KEY, 'true');
-          } catch {}
-          setAccountSeen(true);
-          setAccountChecked(true);
-
-          if (!currentUser.user_metadata?.onboarding_seen) {
-            supabase.auth.updateUser({
-              data: { onboarding_seen: true },
-            }).catch(() => {});
-          }
-        } else {
-          setAccountSeen(false);
-          setAccountChecked(true);
-        }
-      } catch {
-        if (!cancelled) {
-          setAccountSeen(false);
-          setAccountChecked(true);
-        }
-      }
-    };
-
-    evaluateUser();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [seen, userProp, goalsCount]);
+    activeUserId.current = user?.id ?? null;
+    if (!user) return;
+    let localStage: string | null = null;
+    try { localStage = localStorage.getItem(onboardingStorageKey(user.id)); } catch {}
+    const resolved = resolveOnboardingStage(user.created_at, user.user_metadata, localStage);
+    setState({ userId: user.id, stage: resolved });
+    setStep(0);
+    if (localStage && resolved !== user.user_metadata?.[ONBOARDING_STAGE_KEY]) persist(user.id, resolved);
+    return () => { activeUserId.current = null; };
+  }, [user?.id, user?.created_at, persist]);
 
   const slides = SLIDES[language] ?? SLIDES.ar;
   const copy = COPY[language] ?? COPY.ar;
   const isRtl = language === 'ar';
   const isLast = step === slides.length - 1;
 
-  const dismiss = useCallback(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, 'true');
-    } catch {}
-    setDismissed(true);
-    onOpenChange?.(false);
+  const advance = useCallback((next: OnboardingStage) => {
+    if (!user) return;
+    setState({ userId: user.id, stage: next });
+    persist(user.id, next);
+  }, [user, persist]);
 
-    const supabase = createClient();
-    supabase.auth
-      .getUser()
-      .then(({ data }) => {
-        if (!data.user) return;
-        return supabase.auth.updateUser({
-          data: { onboarding_seen: true },
-        });
-      })
-      .catch(() => {
-        // Keep the device-level fallback; the account flag can be retried on
-        // a future visit without blocking dismissal.
-      });
-  }, [onOpenChange]);
+  const dismiss = useCallback(() => advance('founder'), [advance]);
 
   // Lock background scrolling only while the tour is on screen.
   useEffect(() => {
@@ -265,6 +179,7 @@ export default function WelcomeDialog({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isVisible, isRtl, slides.length, dismiss]);
 
+  if (stage === 'founder') return <FounderDialog language={language} onClose={() => advance('done')} />;
   if (!isVisible) return null;
 
   const current = slides[step];

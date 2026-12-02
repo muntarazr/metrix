@@ -1,0 +1,31 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { ONBOARDING_RELEASE_DATE, ONBOARDING_STAGE_KEY, onboardingStorageKey, resolveOnboardingStage } from '../onboarding.ts';
+import { CONTACTS, RELEASES } from '../about-metrix.ts';
+
+const newDate = ONBOARDING_RELEASE_DATE;
+const oldDate = new Date(Date.parse(newDate) - 1).toISOString();
+
+test('only accounts created on or after release start the tour', () => {
+  assert.equal(resolveOnboardingStage(newDate, {}, null), 'tour');
+  assert.equal(resolveOnboardingStage(oldDate, {}, null), 'done');
+  assert.equal(resolveOnboardingStage(undefined, {}, null), 'done');
+  assert.equal(resolveOnboardingStage('invalid', {}, null), 'done');
+  assert.equal(resolveOnboardingStage(newDate, { onboarding_seen: true }, null), 'done');
+});
+
+test('resumes the most advanced stage across account and device', () => {
+  assert.equal(resolveOnboardingStage(newDate, {}, 'founder'), 'founder');
+  assert.equal(resolveOnboardingStage(newDate, { [ONBOARDING_STAGE_KEY]: 'done' }, 'founder'), 'done');
+  assert.equal(resolveOnboardingStage(newDate, { [ONBOARDING_STAGE_KEY]: 'founder' }, 'done'), 'done');
+  assert.equal(resolveOnboardingStage(newDate, { [ONBOARDING_STAGE_KEY]: 'bad' }, 'bad'), 'tour');
+  assert.notEqual(onboardingStorageKey('one'), onboardingStorageKey('two'));
+});
+
+test('release and contact destinations are consistent', () => {
+  assert.equal(RELEASES[0].version, '1.05');
+  assert.ok(RELEASES[0].features.ar.length && RELEASES[0].features.en.length);
+  assert.equal(CONTACTS.github.href, 'https://github.com/muntarazr');
+  assert.equal(CONTACTS.telegram.href, 'https://t.me/wbtio2');
+  assert.equal(CONTACTS.whatsapp.href, 'https://wa.me/9647846295574');
+});
