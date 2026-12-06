@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ONBOARDING_RELEASE_DATE, ONBOARDING_STAGE_KEY, onboardingStorageKey, resolveOnboardingStage } from '../onboarding.ts';
-import { CONTACTS, RELEASES } from '../about-metrix.ts';
+import { CONTACTS, LAST_SEEN_RELEASE_METADATA_KEY, RELEASES, hasSeenRelease, seenReleaseStorageKey } from '../about-metrix.ts';
 
 const newDate = ONBOARDING_RELEASE_DATE;
 const oldDate = new Date(Date.parse(newDate) - 1).toISOString();
@@ -29,4 +29,12 @@ test('release and contact destinations are consistent', () => {
   assert.equal(CONTACTS.github.href, 'https://github.com/muntarazr');
   assert.equal(CONTACTS.telegram.href, 'https://t.me/wbtio2');
   assert.equal(CONTACTS.whatsapp.href, 'https://wa.me/9647846295574');
+});
+
+test('hasSeenRelease tracks seen state per version across metadata and localStorage', () => {
+  assert.equal(seenReleaseStorageKey('user-1'), 'metrix_seen_release:user-1');
+  assert.equal(hasSeenRelease('1.06', undefined, null), false);
+  assert.equal(hasSeenRelease('1.06', { [LAST_SEEN_RELEASE_METADATA_KEY]: '1.05' }, '1.05'), false);
+  assert.equal(hasSeenRelease('1.06', { [LAST_SEEN_RELEASE_METADATA_KEY]: '1.06' }, null), true);
+  assert.equal(hasSeenRelease('1.06', undefined, '1.06'), true);
 });

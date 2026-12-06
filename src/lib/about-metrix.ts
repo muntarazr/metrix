@@ -40,3 +40,18 @@ export const RELEASES = [{
   },
   improvements: { ar: [], en: [] },
 }] as const;
+
+export const SEEN_RELEASE_KEY = 'metrix_seen_release';
+export const LAST_SEEN_RELEASE_METADATA_KEY = 'last_seen_release';
+
+export function seenReleaseStorageKey(userId: string): string {
+  return `${SEEN_RELEASE_KEY}:${userId}`;
+}
+
+export function hasSeenRelease(
+  version: string,
+  metadata: Record<string, unknown> | undefined,
+  localSeen: unknown,
+): boolean {
+  return metadata?.[LAST_SEEN_RELEASE_METADATA_KEY] === version || localSeen === version;
+}

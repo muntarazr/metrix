@@ -12,6 +12,7 @@ import OrbitShell from "@/components/OrbitShell";
 import OrbitDock from "@/components/OrbitDock";
 import SettingsPage from "@/components/settings/SettingsPage";
 import ConfirmModal from "@/components/shared/ConfirmModal";
+import ReleaseNotesDialog from "@/components/shared/ReleaseNotesDialog";
 import WelcomeDialog from "@/components/shared/WelcomeDialog";
 import { createClient } from "@/utils/supabase/client";
 import { translations, type Language } from "@/lib/translations";
@@ -323,6 +324,11 @@ export default function Home() {
         language={language}
         user={user}
         onOpenChange={setIsWelcomeTourOpen}
+      />
+      <ReleaseNotesDialog
+        user={user}
+        language={language}
+        disabled={isWelcomeTourOpen}
       />
       <div
         className={`mx-auto flex min-h-0 w-full max-w-7xl 2xl:max-w-[1600px] flex-col items-center px-2 min-[360px]:px-2.5 min-[400px]:px-3 sm:px-6 lg:px-8 lg:ps-24 xl:ps-28 lg:pe-6
