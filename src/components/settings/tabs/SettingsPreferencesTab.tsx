@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Sun, Moon, Globe, ScrollText, ExternalLink, BellRing, MessageCircle, ChevronDown } from 'lucide-react';
 import { CONTACTS, RELEASES } from '@/lib/about-metrix';
 import { ContactLink } from '@/components/shared/ContactLink';
@@ -22,9 +23,34 @@ export default function SettingsPreferencesTab({
     onOpenManifesto,
 }: SettingsPreferencesTabProps) {
     const t = translations[language];
+    const [expandedOlder, setExpandedOlder] = useState<Record<string, boolean>>({});
     const copy = language === 'ar'
         ? { updates: 'التحديثات', features: 'الميزات', fixes: 'الإصلاحات', improvements: 'التحسينات', none: 'لا توجد تحديثات في هذا القسم.', contact: 'تواصل معي' }
         : { updates: 'What’s new', features: 'Features', fixes: 'Fixes', improvements: 'Improvements', none: 'No changes in this category.', contact: 'Contact me' };
+
+    const [latestRelease, ...olderReleases] = RELEASES;
+
+    const toggleOlderRelease = (version: string) => {
+        setExpandedOlder((prev) => ({ ...prev, [version]: !prev[version] }));
+    };
+
+    const renderReleaseCategories = (release: (typeof RELEASES)[number]) => (
+        <div className="space-y-2.5">
+            {([['features', copy.features], ['fixes', copy.fixes], ['improvements', copy.improvements]] as const).map(([category, label]) => {
+                const entries: readonly string[] = release[category][language];
+                return (
+                    <div key={category}>
+                        <h4 className="text-xs font-semibold text-foreground">{label}</h4>
+                        {entries.length > 0 ? (
+                            <ul className="mt-1 list-disc space-y-0.5 ps-4 text-xs leading-relaxed text-muted-foreground">
+                                {entries.map((entry) => <li key={entry}>{entry}</li>)}
+                            </ul>
+                        ) : <p className="mt-0.5 text-xs text-muted-foreground">{copy.none}</p>}
+                    </div>
+                );
+            })}
+        </div>
+    );
 
     return (
         <div className="w-full space-y-4 animate-in fade-in slide-in-from-bottom-3 duration-300">
@@ -108,25 +134,38 @@ export default function SettingsPreferencesTab({
                         <span dir="ltr" className="text-xs font-semibold tabular-nums text-muted-foreground">{RELEASES[0].version}</span>
                         <ChevronDown aria-hidden className="size-4 text-muted-foreground transition-transform motion-reduce:transition-none group-open:rotate-180" />
                     </summary>
-                    <div className="border-t border-border/50 px-4 pb-4">
-                        {RELEASES.map((release) => (
-                            <div key={release.version} className="mt-4 space-y-4">
-                                <h3 dir="ltr" className="w-fit rounded-md bg-primary/10 px-2 py-1 text-xs font-semibold tabular-nums text-primary">{release.version}</h3>
-                                {([['features', copy.features], ['fixes', copy.fixes], ['improvements', copy.improvements]] as const).map(([category, label]) => {
-                                    const entries: readonly string[] = release[category][language];
+                    <div className="border-t border-border/50 px-3.5 pb-3.5 sm:px-4">
+                        {latestRelease && (
+                            <div className="mt-3 space-y-2.5">
+                                <h3 dir="ltr" className="w-fit rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-primary">{latestRelease.version}</h3>
+                                {renderReleaseCategories(latestRelease)}
+                            </div>
+                        )}
+                        {olderReleases.length > 0 && (
+                            <div className="mt-3 space-y-1.5 border-t border-border/50 pt-3">
+                                {olderReleases.map((release) => {
+                                    const isExpanded = Boolean(expandedOlder[release.version]);
                                     return (
-                                        <div key={category}>
-                                            <h4 className="text-xs font-semibold text-foreground">{label}</h4>
-                                            {entries.length > 0 ? (
-                                                <ul className="mt-1.5 list-disc space-y-1 ps-4 text-xs leading-relaxed text-muted-foreground">
-                                                    {entries.map((entry) => <li key={entry}>{entry}</li>)}
-                                                </ul>
-                                            ) : <p className="mt-1 text-xs text-muted-foreground">{copy.none}</p>}
+                                        <div key={release.version} className="rounded-lg border border-border/50 bg-muted/20 overflow-hidden">
+                                            <button
+                                                type="button"
+                                                aria-expanded={isExpanded}
+                                                onClick={() => toggleOlderRelease(release.version)}
+                                                className="flex w-full items-center justify-between gap-2 px-2.5 py-1.5 text-xs font-semibold text-foreground hover:bg-muted/40 transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
+                                            >
+                                                <span dir="ltr" className="rounded bg-primary/10 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-primary">{release.version}</span>
+                                                <ChevronDown aria-hidden className={cn("size-3.5 text-muted-foreground transition-transform motion-reduce:transition-none", isExpanded && "rotate-180")} />
+                                            </button>
+                                            {isExpanded && (
+                                                <div className="border-t border-border/50 px-2.5 py-2.5">
+                                                    {renderReleaseCategories(release)}
+                                                </div>
+                                            )}
                                         </div>
                                     );
                                 })}
                             </div>
-                        ))}
+                        )}
                     </div>
                 </details>
                 <details className="group">

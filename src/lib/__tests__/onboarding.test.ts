@@ -23,8 +23,9 @@ test('resumes the most advanced stage across account and device', () => {
 });
 
 test('release and contact destinations are consistent', () => {
-  assert.equal(RELEASES[0].version, '1.05');
+  assert.equal(RELEASES[0].version, '1.06');
   assert.ok(RELEASES[0].features.ar.length && RELEASES[0].features.en.length);
+  assert.equal(RELEASES[1].version, '1.05');
   assert.equal(CONTACTS.github.href, 'https://github.com/muntarazr');
   assert.equal(CONTACTS.telegram.href, 'https://t.me/wbtio2');
   assert.equal(CONTACTS.whatsapp.href, 'https://wa.me/9647846295574');

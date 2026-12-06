@@ -6,6 +6,29 @@ export const CONTACTS = {
 
 // Display versions are strings: 1.05 is not the number 1.05 or a package version.
 export const RELEASES = [{
+  version: '1.06',
+  features: {
+    ar: [
+      'لوحة المنافسين الجديدة لعرض التقدم، الأيام المنجزة والمتبقية، والنقاط الجديدة مع إخفاء تفاصيل الهدف للخصوصية.',
+      'نافذة تحدي مع الأصدقاء عبر زر مخصص مع إمكانية التنقل السلس بينها وبين لوحة التقدم للمنافسين.',
+    ],
+    en: [
+      'New Competitors leaderboard displaying progress, completed and remaining days, and recent points while hiding goal details for privacy.',
+      'Challenge with Friends modal accessible via a dedicated button, with smooth switching between it and the Competitors leaderboard.',
+    ],
+  },
+  fixes: { ar: [], en: [] },
+  improvements: {
+    ar: [
+      'دمج قسم الإنجازات الكبيرة ضمن التدفق المشترك لإزالة المساحات الفارغة غير الضرورية.',
+      'تقليل ارتفاع لوحة المقترحات وتحسين ألوان وشكل شريط التنقل بين المقترحات والسجل.',
+    ],
+    en: [
+      'Merged the Big Milestones section into the shared flow to eliminate unnecessary empty space.',
+      'Reduced the vertical height of the Suggestions panel and refined the colors and active styling of the Suggestions and Log switcher.',
+    ],
+  },
+}, {
   version: '1.05',
   features: {
     ar: ['سجل التحديثات ووسائل التواصل في الإعدادات.', 'رسالة تعريفية للمستخدمين الجدد بعد جولة الترحيب.'],

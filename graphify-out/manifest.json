@@ -732,9 +732,9 @@
     "semantic_hash": ""
   },
   "src/app/page.tsx": {
-    "mtime": 1794032066.6693149,
-    "seen": 1794070835.966676,
-    "ast_hash": "50619f6955e0ab51628675a752a722d2",
+    "mtime": 1796237132.6777108,
+    "seen": 1796552748.8888981,
+    "ast_hash": "f7662460be39644fb6fb847799c833b1",
     "semantic_hash": ""
   },
   "src/app/privacy/page.tsx": {
@@ -750,9 +750,9 @@
     "semantic_hash": ""
   },
   "src/components/ChallengeTab.tsx": {
-    "mtime": 1794071352.79786,
-    "seen": 1794071507.794224,
-    "ast_hash": "44620fe52877ce9a05ac34c3d71b3f33",
+    "mtime": 1796553884.506028,
+    "seen": 1796553890.603559,
+    "ast_hash": "58f4f1be1680ab10cb81348da5c1b592",
     "semantic_hash": ""
   },
   "src/components/GooeyIndicator.tsx": {
@@ -786,9 +786,9 @@
     "semantic_hash": ""
   },
   "src/components/challenge/ActivityCard.tsx": {
-    "mtime": 1795015636.5548291,
-    "seen": 1795015821.944201,
-    "ast_hash": "ebeeaddb6c159baf27d2bc24cccf3cbb",
+    "mtime": 1796554073.9843338,
+    "seen": 1796554080.999907,
+    "ast_hash": "c5ff954d3d84fdc104b74a0cb31a0d62",
     "semantic_hash": ""
   },
   "src/components/challenge/BoardCard.tsx": {
@@ -840,9 +840,9 @@
     "semantic_hash": ""
   },
   "src/components/challenge/PlayerAvatar.tsx": {
-    "mtime": 1787499261.7196257,
-    "seen": 1794070835.9666848,
-    "ast_hash": "9b0309d3e8d004e740073a55758eba9c",
+    "mtime": 1796553875.1648924,
+    "seen": 1796553890.603783,
+    "ast_hash": "43f83b6df9b823a245290d098f6fdd71",
     "semantic_hash": ""
   },
   "src/components/challenge/ScoreCard.tsx": {
@@ -858,15 +858,15 @@
     "semantic_hash": ""
   },
   "src/components/challenge/challenge-utils.ts": {
-    "mtime": 1791875966.5986862,
-    "seen": 1794070835.966687,
-    "ast_hash": "8ca2912d88779c6ef90fa2683b6a6af4",
+    "mtime": 1796552781.4474273,
+    "seen": 1796553029.432169,
+    "ast_hash": "1757abf34065d53238bc07611542ba7d",
     "semantic_hash": ""
   },
   "src/components/challenge/index.ts": {
-    "mtime": 1792108913.830191,
-    "seen": 1794070835.966687,
-    "ast_hash": "4385b5102d5295b92c6432036d553a74",
+    "mtime": 1796552825.4718616,
+    "seen": 1796553029.43217,
+    "ast_hash": "49ac2981bd58c2c7d9f8bc03b7cc6d6f",
     "semantic_hash": ""
   },
   "src/components/dashboard/DailyFocusPanel.tsx": {
@@ -882,9 +882,9 @@
     "semantic_hash": ""
   },
   "src/components/dashboard/Dashboard.tsx": {
-    "mtime": 1795010767.2717025,
-    "seen": 1795010889.9144661,
-    "ast_hash": "b6dfda588b67e1b2dd35d0824dc86a66",
+    "mtime": 1796019362.6903896,
+    "seen": 1796552748.889224,
+    "ast_hash": "888f14b686487d01b6f22dc3fb678429",
     "semantic_hash": ""
   },
   "src/components/dashboard/DashboardDialogs.tsx": {
@@ -1182,15 +1182,15 @@
     "semantic_hash": ""
   },
   "src/components/goal/GoalEditDialog.tsx": {
-    "mtime": 1794078697.2639904,
-    "seen": 1794078866.337972,
-    "ast_hash": "a22e763bfcdcf4f85acba0754bc2d532",
+    "mtime": 1796342932.2240095,
+    "seen": 1796552748.889914,
+    "ast_hash": "efcf74a46e1719bc60912a4d75ed9519",
     "semantic_hash": ""
   },
   "src/components/goal/GoalEditManualTab.tsx": {
-    "mtime": 1791890376.2227433,
-    "seen": 1794070835.9667149,
-    "ast_hash": "7af3f34d32bf49a7eaccad826558d514",
+    "mtime": 1796342843.0685968,
+    "seen": 1796552748.889914,
+    "ast_hash": "d3507eba39432d417aadffe60e3823e7",
     "semantic_hash": ""
   },
   "src/components/goal/GoalGeneratingStep.tsx": {
@@ -1326,15 +1326,15 @@
     "semantic_hash": ""
   },
   "src/components/goal/edit/goal-edit-types.tsx": {
-    "mtime": 1794035262.5010471,
-    "seen": 1794070835.966727,
-    "ast_hash": "ac779744ad7b31d98fd54ddd1f0bf0ae",
+    "mtime": 1796342862.8350854,
+    "seen": 1796552748.89023,
+    "ast_hash": "527f934884072937e1ea9bff9cd38a90",
     "semantic_hash": ""
   },
   "src/components/goal/edit/useGoalEditState.ts": {
-    "mtime": 1793999403.6956785,
-    "seen": 1794070835.966727,
-    "ast_hash": "c8dd38bc59e7c305148785ec679c1e6b",
+    "mtime": 1796342908.2172205,
+    "seen": 1796552748.8902311,
+    "ast_hash": "4c4b0134da01395044e54894efc31cfb",
     "semantic_hash": ""
   },
   "src/components/goal/goal-creator-helpers.ts": {
@@ -1404,9 +1404,9 @@
     "semantic_hash": ""
   },
   "src/components/login/EmailAuthForm.tsx": {
-    "mtime": 1792276278.9735513,
-    "seen": 1794070835.9667342,
-    "ast_hash": "ae9f69f79bc235087ee91d912d887a59",
+    "mtime": 1796236812.1507752,
+    "seen": 1796552748.890388,
+    "ast_hash": "9b0f7bdf11d1faf3b3d362cca40d4787",
     "semantic_hash": ""
   },
   "src/components/login/MatrixManifestoDialog.tsx": {
@@ -1530,9 +1530,9 @@
     "semantic_hash": ""
   },
   "src/components/settings/tabs/SettingsPreferencesTab.tsx": {
-    "mtime": 1793999451.2099888,
-    "seen": 1794070835.966744,
-    "ast_hash": "c3b6df61b7a87202968d2ecc461c95c2",
+    "mtime": 1796553823.8940113,
+    "seen": 1796553850.8981519,
+    "ast_hash": "27f7565da1265f44d542c8176696e81d",
     "semantic_hash": ""
   },
   "src/components/settings/tabs/SettingsProfileTab.tsx": {
@@ -1602,9 +1602,9 @@
     "semantic_hash": ""
   },
   "src/components/shared/WelcomeDialog.tsx": {
-    "mtime": 1794078770.4173512,
-    "seen": 1794078866.3390138,
-    "ast_hash": "0462094e42607ef9b61a0bdb8b20dd81",
+    "mtime": 1796237299.9884598,
+    "seen": 1796552748.890819,
+    "ast_hash": "6f764ec34684e1ce5a1677731c53bf18",
     "semantic_hash": ""
   },
   "src/components/ui/AiChipIcon.tsx": {
@@ -2382,9 +2382,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1793276460.06115,
-    "seen": 1794070835.966819,
-    "ast_hash": "729c38df9eeb92ad225de4e84ed17d6a",
+    "mtime": 1795822469.7797458,
+    "seen": 1796552748.892513,
+    "ast_hash": "e91c25667df6080d7aa1191b4dee2913",
     "semantic_hash": ""
   },
   "REFACTOR-AUDIT.md": {
@@ -2727,6 +2727,174 @@
     "mtime": 1794701201.5443616,
     "seen": 1795010348.53889,
     "ast_hash": "3b2dcf7490a5fcc1561de9a683e3a443",
+    "semantic_hash": ""
+  },
+  ".opencode/goals/state.json.sessions/74ebaea96e725f7ab2036edc41b56d06535361afe4285072220272db06e7fe8f/state.json": {
+    "mtime": 1796077436.0007849,
+    "seen": 1796552748.8872268,
+    "ast_hash": "be657678dccd0c1995106782700dc3cc",
+    "semantic_hash": ""
+  },
+  "src/app/api/competitors/competitors-service.ts": {
+    "mtime": 1796553843.3646538,
+    "seen": 1796553850.895342,
+    "ast_hash": "c65f23483139efd1ca780b67791b08b3",
+    "semantic_hash": ""
+  },
+  "src/app/api/competitors/route.ts": {
+    "mtime": 1796552712.5094984,
+    "seen": 1796552748.888561,
+    "ast_hash": "7bf01a83f88ef3751cc0043c0d482163",
+    "semantic_hash": ""
+  },
+  "src/app/api/competitors/types.ts": {
+    "mtime": 1796553843.3599303,
+    "seen": 1796553850.895364,
+    "ast_hash": "f5f34017bd076104360e4bf7a5933f8c",
+    "semantic_hash": ""
+  },
+  "src/components/challenge/ChallengeFriendsDialog.tsx": {
+    "mtime": 1796552672.9975963,
+    "seen": 1796552748.889033,
+    "ast_hash": "aeddcd2b967c93e6681e9a9135ffdbbd",
+    "semantic_hash": ""
+  },
+  "src/components/dashboard/data-mining/DataMiningCard.tsx": {
+    "mtime": 1796019384.9434977,
+    "seen": 1796552748.889641,
+    "ast_hash": "a0c9d66f8252fee5bea11ecd44686e67",
+    "semantic_hash": ""
+  },
+  "src/components/dashboard/data-mining/DataMiningModal.tsx": {
+    "mtime": 1796019081.2521276,
+    "seen": 1796552748.889642,
+    "ast_hash": "4b450fbf0de7a9289a778001d7e6cbed",
+    "semantic_hash": ""
+  },
+  "src/components/dashboard/data-mining/index.ts": {
+    "mtime": 1796016873.9228127,
+    "seen": 1796552748.889642,
+    "ast_hash": "7271ba4764975ea54e1db1368f509024",
+    "semantic_hash": ""
+  },
+  "src/components/shared/ContactLink.tsx": {
+    "mtime": 1796236609.3426714,
+    "seen": 1796552748.890736,
+    "ast_hash": "4669d3863bc42f082bc085d5486627d1",
+    "semantic_hash": ""
+  },
+  "src/components/shared/FounderDialog.tsx": {
+    "mtime": 1796236825.2226658,
+    "seen": 1796552748.8907368,
+    "ast_hash": "8fd80d8492a23a19b520faac5ab1c2f6",
+    "semantic_hash": ""
+  },
+  "src/lib/__tests__/competitors.test.ts": {
+    "mtime": 1796553843.369028,
+    "seen": 1796553850.898887,
+    "ast_hash": "c594faf5cb36b9e8a4f9fffdc62ee0fa",
+    "semantic_hash": ""
+  },
+  "src/lib/__tests__/data-mining.test.ts": {
+    "mtime": 1796018012.9777033,
+    "seen": 1796552748.891157,
+    "ast_hash": "92048bbb021e5cf6970ff18b9c10fe7b",
+    "semantic_hash": ""
+  },
+  "src/lib/__tests__/onboarding.test.ts": {
+    "mtime": 1796553458.9834936,
+    "seen": 1796553850.8990028,
+    "ast_hash": "87db077ad1ee132afbae288cf496e633",
+    "semantic_hash": ""
+  },
+  "src/lib/about-metrix.ts": {
+    "mtime": 1796553458.9785383,
+    "seen": 1796553850.8991191,
+    "ast_hash": "07981867152abcd0f107fd31c215aed8",
+    "semantic_hash": ""
+  },
+  "src/lib/data-mining/association-rules.ts": {
+    "mtime": 1796018087.4681673,
+    "seen": 1796552748.8914099,
+    "ast_hash": "2b4a69fa4d2f936384a16981ef1cae86",
+    "semantic_hash": ""
+  },
+  "src/lib/data-mining/datasets.ts": {
+    "mtime": 1796018079.8058689,
+    "seen": 1796552748.8914108,
+    "ast_hash": "03ed98bc85af9d6f790528c7298c6151",
+    "semantic_hash": ""
+  },
+  "src/lib/data-mining/decision-tree.ts": {
+    "mtime": 1796018093.5355988,
+    "seen": 1796552748.8914108,
+    "ast_hash": "e57e40fe5434ff54d8bfa23335f56ed3",
+    "semantic_hash": ""
+  },
+  "src/lib/data-mining/goal-analytics.ts": {
+    "mtime": 1796019460.1457946,
+    "seen": 1796552748.891412,
+    "ast_hash": "84039b450d91b2d37994db2522107be9",
+    "semantic_hash": ""
+  },
+  "src/lib/data-mining/index.ts": {
+    "mtime": 1796019320.9935586,
+    "seen": 1796552748.891412,
+    "ast_hash": "2f8983a3e549b703b809b1d398058ca2",
+    "semantic_hash": ""
+  },
+  "src/lib/data-mining/naive-bayes.ts": {
+    "mtime": 1796018110.0210927,
+    "seen": 1796552748.891413,
+    "ast_hash": "16e1d62213fe5648b1ae991885ceef4b",
+    "semantic_hash": ""
+  },
+  "src/lib/data-mining/preprocessing.ts": {
+    "mtime": 1796018102.7535386,
+    "seen": 1796552748.891414,
+    "ast_hash": "dd4906bc8522101f165a24fe41a968b2",
+    "semantic_hash": ""
+  },
+  "src/lib/data-mining/types.ts": {
+    "mtime": 1796016534.3898675,
+    "seen": 1796552748.891414,
+    "ast_hash": "89ef1c93f6b52fb1019bd2bf2f51b8ea",
+    "semantic_hash": ""
+  },
+  "src/lib/onboarding.ts": {
+    "mtime": 1796236805.9708745,
+    "seen": 1796552748.891812,
+    "ast_hash": "562e126332ae0be3d45b2bbf820620fe",
+    "semantic_hash": ""
+  },
+  "METRIX.md": {
+    "mtime": 1795823620.1561906,
+    "seen": 1796552748.892482,
+    "ast_hash": "9a07bfdc5e880ec4832a4cfc17a3b2c1",
+    "semantic_hash": ""
+  },
+  "barrett_info.txt": {
+    "mtime": 1795165514.1325026,
+    "seen": 1796552748.892564,
+    "ast_hash": "337229ef1b055daebde9bf04db52d92b",
+    "semantic_hash": ""
+  },
+  "do.not.md": {
+    "mtime": 1795824151.237965,
+    "seen": 1796552748.892577,
+    "ast_hash": "9a07bfdc5e880ec4832a4cfc17a3b2c1",
+    "semantic_hash": ""
+  },
+  "public/founder-avatar.png": {
+    "mtime": 1796236609.401585,
+    "seen": 1796552748.893209,
+    "ast_hash": "07f58f1da5950e265b73c79f9e871d67",
+    "semantic_hash": ""
+  },
+  "src/components/challenge/CompetitorsLeaderboard.tsx": {
+    "mtime": 1796554066.9761102,
+    "seen": 1796554073.784383,
+    "ast_hash": "d9f8e881e2e42ca3686cac06c32ad5f4",
     "semantic_hash": ""
   },
   "mobile/package-lock.json": {

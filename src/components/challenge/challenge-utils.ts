@@ -3,16 +3,11 @@ import { getErrorMessage } from "@/lib/utils";
 
 export { getErrorMessage };
 
-export async function postJSON<T = unknown>(
+async function requestJSON<T = unknown>(
   url: string,
-  body: Record<string, unknown>,
-) {
-  const response = await fetch(apiUrl(url), {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
-    body: JSON.stringify(body),
-  });
-
+  init: RequestInit,
+): Promise<T> {
+  const response = await fetch(apiUrl(url), init);
   const payload = await response.json().catch(() => null);
 
   if (!response.ok) {
@@ -22,6 +17,24 @@ export async function postJSON<T = unknown>(
   }
 
   return payload as T;
+}
+
+export async function getJSON<T = unknown>(url: string) {
+  return requestJSON<T>(url, {
+    method: "GET",
+    headers: { ...getAuthHeaders() },
+  });
+}
+
+export async function postJSON<T = unknown>(
+  url: string,
+  body: Record<string, unknown>,
+) {
+  return requestJSON<T>(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    body: JSON.stringify(body),
+  });
 }
 
 export function formatTime(dateIso: string, locale: string) {

@@ -1,24 +1,32 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, Swords } from 'lucide-react';
+import { Swords, Trophy } from 'lucide-react';
+import type { CompetitorsApiResponse, CompetitorsResponseData } from '@/app/api/competitors/types';
 import { translations } from '@/lib/translations';
+import { cn } from '@/lib/utils';
 import type { ChallengeSnapshot, ChallengeHistoryItem, ChallengeTabProps } from './challenge/challenge-types';
 import { EMPTY_SNAPSHOT, compactCopy } from './challenge/challenge-types';
-import { postJSON, getErrorMessage } from './challenge/challenge-utils';
-import { HeaderCard } from './challenge/HeaderCard';
+import { getJSON, postJSON, getErrorMessage } from './challenge/challenge-utils';
 import { BoardCard } from './challenge/BoardCard';
 import { ActivityCard } from './challenge/ActivityCard';
-import { HistoryCard } from './challenge/HistoryCard';
 import { EndChallengeDialog } from './challenge/EndChallengeDialog';
+import { ChallengeFriendsDialog } from './challenge/ChallengeFriendsDialog';
+import { CompetitorsLeaderboard } from './challenge/CompetitorsLeaderboard';
 import { LoadingSkeleton } from './challenge/LoadingSkeleton';
 import { FeedbackBanner } from './challenge/FeedbackBanner';
 import { ScrollArea } from '@/components/ui/scroll-area';
+
+type ChallengeSection = 'competitors' | 'friends';
+
 export default function ChallengeTab({ goalId, language = 'ar' }: ChallengeTabProps) {
   const t = translations[language];
   const ui = compactCopy[language];
   const isArabic = language === 'ar';
   const locale = isArabic ? 'ar-IQ' : 'en-US';
+
+  const [activeSection, setActiveSection] = useState<ChallengeSection>('competitors');
+  const [friendsDialogOpen, setFriendsDialogOpen] = useState(false);
 
   const [snapshot, setSnapshot] = useState<ChallengeSnapshot>(EMPTY_SNAPSHOT);
   const [loading, setLoading] = useState(true);
@@ -30,7 +38,11 @@ export default function ChallengeTab({ goalId, language = 'ar' }: ChallengeTabPr
   const [confirmEndOpen, setConfirmEndOpen] = useState(false);
   const [history, setHistory] = useState<ChallengeHistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
-  const [isChallengePanelCollapsed, setIsChallengePanelCollapsed] = useState(true);
+
+  const [competitorsData, setCompetitorsData] = useState<CompetitorsResponseData | null>(null);
+  const [competitorsLoading, setCompetitorsLoading] = useState(true);
+  const [competitorsError, setCompetitorsError] = useState<string | null>(null);
+
   const actionLockRef = useRef<'create' | 'join' | 'end' | null>(null);
 
   const numberFormatter = useMemo(
@@ -38,11 +50,15 @@ export default function ChallengeTab({ goalId, language = 'ar' }: ChallengeTabPr
     [locale],
   );
 
+  const getLocalMidnightIso = () => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+  };
+
   const fetchSnapshot = useCallback(
     async (silent = false) => {
       if (!silent) setLoading(true);
-      const now = new Date();
-      const localMidnightUtc = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+      const localMidnightUtc = getLocalMidnightIso();
 
       try {
         const payload = await postJSON<{ data: ChallengeSnapshot }>('/api/challenges/by-goal', { goalId, localMidnightUtc });
@@ -55,6 +71,29 @@ export default function ChallengeTab({ goalId, language = 'ar' }: ChallengeTabPr
     },
     [goalId],
   );
+
+  const fetchCompetitors = useCallback(async (silent = false) => {
+    if (!silent) setCompetitorsLoading(true);
+    setCompetitorsError(null);
+    const localMidnightUtc = getLocalMidnightIso();
+
+    try {
+      const params = new URLSearchParams({
+        localMidnightUtc,
+        limit: '50',
+      });
+      const payload = await getJSON<CompetitorsApiResponse>(`/api/competitors?${params.toString()}`);
+      setCompetitorsData(payload.data ?? null);
+    } catch (error: unknown) {
+      if (!silent) {
+        setCompetitorsError(
+          getErrorMessage(error, isArabic ? 'تعذر تحميل لوحة المنافسين' : 'Failed to load competitors'),
+        );
+      }
+    } finally {
+      if (!silent) setCompetitorsLoading(false);
+    }
+  }, [isArabic]);
 
   const fetchHistory = useCallback(async () => {
     setHistoryLoading(true);
@@ -85,12 +124,14 @@ export default function ChallengeTab({ goalId, language = 'ar' }: ChallengeTabPr
 
   useEffect(() => {
     fetchSnapshot();
+    fetchCompetitors();
     fetchHistory();
 
     // Refresh only when user returns to the tab (not on a fixed 20s timer)
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         fetchSnapshot(true);
+        fetchCompetitors(true);
       }
     };
 
@@ -98,6 +139,7 @@ export default function ChallengeTab({ goalId, language = 'ar' }: ChallengeTabPr
       const custom = event as CustomEvent<{ goalId?: string }>;
       if (!custom.detail?.goalId || custom.detail.goalId === goalId) {
         fetchSnapshot(true);
+        fetchCompetitors(true);
       }
     };
 
@@ -108,7 +150,7 @@ export default function ChallengeTab({ goalId, language = 'ar' }: ChallengeTabPr
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('challenge-log-updated', onLogSaved as EventListener);
     };
-  }, [fetchSnapshot, fetchHistory, goalId]);
+  }, [fetchSnapshot, fetchCompetitors, fetchHistory, goalId]);
 
   useEffect(() => {
     if (snapshot.status === 'none' || snapshot.status === 'ended') {
@@ -207,7 +249,7 @@ export default function ChallengeTab({ goalId, language = 'ar' }: ChallengeTabPr
         ? ui.tied
         : `${numberFormatter.format(Math.abs(totalDelta))} ${ui.points}`;
 
-  if (loading) {
+  if (loading && competitorsLoading) {
     return (
       <div className="h-full min-h-0" dir={isArabic ? 'rtl' : 'ltr'}>
         <LoadingSkeleton />
@@ -216,112 +258,153 @@ export default function ChallengeTab({ goalId, language = 'ar' }: ChallengeTabPr
   }
 
   return (
-    <div className="h-full min-h-0 flex flex-col gap-1.5 sm:gap-2.5" dir={isArabic ? 'rtl' : 'ltr'}>
+    <div className="h-full min-h-0 flex flex-col gap-2 sm:gap-2.5" dir={isArabic ? 'rtl' : 'ltr'}>
       <FeedbackBanner feedback={feedback} />
 
+      {/* Top Two-Section Navigation + Prominent "تحدي مع الأصدقاء" Modal Trigger */}
+      <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-border/50 bg-card p-1.5 sm:p-2 shadow-sm">
+        <div
+          role="tablist"
+          aria-label={isArabic ? 'تنقل قسم المنافسات' : 'Competitions navigation'}
+          className="grid grid-cols-2 sm:inline-flex items-center gap-1 rounded-xl border border-border/60 bg-muted/50 p-0.5"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === 'competitors'}
+            onClick={() => setActiveSection('competitors')}
+            className={cn(
+              'flex h-8 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer touch-manipulation select-none',
+              activeSection === 'competitors'
+                ? 'bg-card text-foreground shadow-xs border border-border/60'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <Trophy className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{isArabic ? 'لوحة التقدم للمنافسين' : 'Competitors Progress'}</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeSection === 'friends'}
+            onClick={() => setActiveSection('friends')}
+            className={cn(
+              'flex h-8 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer touch-manipulation select-none',
+              activeSection === 'friends'
+                ? 'bg-card text-foreground shadow-xs border border-border/60'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <Swords className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">{isArabic ? 'تحدي مع الأصدقاء' : 'Challenge with Friends'}</span>
+          </button>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setFriendsDialogOpen(true)}
+          className="flex h-8.5 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-xs shadow-primary/25 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)] transition-all hover:bg-primary/90 active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background cursor-pointer touch-manipulation select-none"
+        >
+          <Swords className="h-3.5 w-3.5 shrink-0" />
+          <span>{isArabic ? 'تحدي مع الأصدقاء' : 'Challenge with Friends'}</span>
+        </button>
+      </div>
+
       <ScrollArea className="flex-1 min-h-0" dir={isArabic ? 'rtl' : 'ltr'}>
-        <div className="space-y-1.5 sm:space-y-2.5 pe-0.5 pb-2 sm:pb-1">
-        <section className="rounded-xl border border-border/50 bg-card p-3 sm:p-4 shadow-sm">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary shadow-2xs">
-                <Swords className="h-4 w-4" />
+        <div className="space-y-2 pe-0.5 pb-1">
+          {activeSection === 'competitors' ? (
+            <CompetitorsLeaderboard
+              data={competitorsData}
+              loading={competitorsLoading}
+              error={competitorsError}
+              isArabic={isArabic}
+              numberFormatter={numberFormatter}
+              onRetry={() => fetchCompetitors(false)}
+            />
+          ) : hasHeadToHead ? (
+            <BoardCard
+              snapshot={snapshot}
+              isArabic={isArabic}
+              numberFormatter={numberFormatter}
+              ui={ui}
+              t={t}
+            />
+          ) : (
+            <section className="rounded-xl border border-border/50 bg-card p-3.5 sm:p-4 shadow-sm text-center space-y-2">
+              <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary">
+                <Swords className="h-4.5 w-4.5" />
               </div>
-              <div className="text-xs min-[360px]:text-sm font-bold tracking-tight text-foreground truncate">
-                {isArabic ? 'التحدي مع الأصدقاء' : 'Challenge with Friends'}
+              <div className="space-y-0.5">
+                <h3 className="text-sm font-bold text-foreground">
+                  {snapshot.status === 'pending'
+                    ? ui.pendingSummary
+                    : isArabic
+                      ? 'لا يوجد تحدٍ نشط مع صديق حالياً'
+                      : 'No active friend duel right now'}
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  {snapshot.status === 'pending'
+                    ? isPendingGuest
+                      ? ui.pendingGuestSummary
+                      : ui.pendingHostSummary
+                    : ui.noneSummary}
+                </p>
               </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsChallengePanelCollapsed((prev) => !prev)}
-              className="inline-flex h-8 w-8 shrink-0 touch-manipulation select-none items-center justify-center rounded-xl border border-border/60 bg-muted/60 text-muted-foreground transition-all hover:bg-muted/90 hover:text-foreground active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background cursor-pointer"
-              aria-expanded={!isChallengePanelCollapsed}
-              aria-label={
-                isChallengePanelCollapsed
-                  ? (isArabic ? 'إظهار قسم التحدي' : 'Show Challenge')
-                  : (isArabic ? 'طي قسم التحدي' : 'Collapse Challenge')
-              }
-              title={
-                isChallengePanelCollapsed
-                  ? (isArabic ? 'إظهار' : 'Show')
-                  : (isArabic ? 'إخفاء' : 'Hide')
-              }
-            >
-              {isChallengePanelCollapsed ? (
-                <ChevronDown className="h-4 w-4" />
-              ) : (
-                <ChevronUp className="h-4 w-4" />
-              )}
-            </button>
-          </div>
-
-          {!isChallengePanelCollapsed && (
-            <>
-              <div className="mt-3">
-                <HeaderCard
-                  snapshot={snapshot}
-                  leadText={leadText}
-                  isPendingGuest={isPendingGuest}
-                  busyAction={busyAction}
-                  joinCode={joinCode}
-                  copied={copied}
-                  locale={locale}
-                  numberFormatter={numberFormatter}
-                  ui={ui}
-                  t={t}
-                  onCreate={handleCreate}
-                  onJoin={handleJoin}
-                  onJoinCodeChange={setJoinCode}
-                  onCopyInvite={handleCopyInvite}
-                  onRequestEnd={() => setConfirmEndOpen(true)}
-                  onCancelPending={handleEnd}
-                  embedded
-                />
-              </div>
-
-              <div className="my-3 h-px bg-border/60" />
-
-              <HistoryCard
-                history={history}
-                historyLoading={historyLoading}
-                locale={locale}
-                ui={ui}
-                t={t}
-                embedded
-              />
-            </>
+              <button
+                type="button"
+                onClick={() => setFriendsDialogOpen(true)}
+                className="inline-flex h-8.5 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs shadow-primary/25 transition-all hover:bg-primary/90 active:scale-[0.98] cursor-pointer"
+              >
+                <Swords className="h-3.5 w-3.5" />
+                <span>{isArabic ? 'تحدي مع الأصدقاء' : 'Challenge with Friends'}</span>
+              </button>
+            </section>
           )}
-        </section>
 
-        {hasHeadToHead && (
-          <BoardCard
-            snapshot={snapshot}
-            isArabic={isArabic}
+          <ActivityCard
+            goalId={goalId}
+            recentEvents={snapshot.recentEvents}
+            visibleEvents={visibleEvents}
+            canToggleEvents={canToggleEvents}
+            showAllEvents={showAllEvents}
+            onToggleShowAll={() => setShowAllEvents((prev) => !prev)}
+            meName={meName}
+            opponentName={opponentName}
+            meGoalTitle={snapshot.me?.goalTitle}
+            opponentGoalTitle={snapshot.opponent?.goalTitle}
+            locale={locale}
             numberFormatter={numberFormatter}
             ui={ui}
             t={t}
           />
-        )}
-
-        <ActivityCard
-          goalId={goalId}
-          recentEvents={snapshot.recentEvents}
-          visibleEvents={visibleEvents}
-          canToggleEvents={canToggleEvents}
-          showAllEvents={showAllEvents}
-          onToggleShowAll={() => setShowAllEvents((prev) => !prev)}
-          meName={meName}
-          opponentName={opponentName}
-          meGoalTitle={snapshot.me?.goalTitle}
-          opponentGoalTitle={snapshot.opponent?.goalTitle}
-          locale={locale}
-          numberFormatter={numberFormatter}
-          ui={ui}
-          t={t}
-        />
-
         </div>
       </ScrollArea>
+
+      <ChallengeFriendsDialog
+        open={friendsDialogOpen}
+        onOpenChange={setFriendsDialogOpen}
+        snapshot={snapshot}
+        leadText={leadText}
+        isPendingGuest={isPendingGuest}
+        busyAction={busyAction}
+        joinCode={joinCode}
+        copied={copied}
+        locale={locale}
+        isArabic={isArabic}
+        numberFormatter={numberFormatter}
+        feedback={feedback}
+        history={history}
+        historyLoading={historyLoading}
+        ui={ui}
+        t={t}
+        onCreate={handleCreate}
+        onJoin={handleJoin}
+        onJoinCodeChange={setJoinCode}
+        onCopyInvite={handleCopyInvite}
+        onRequestEnd={() => setConfirmEndOpen(true)}
+        onCancelPending={handleEnd}
+      />
 
       <EndChallengeDialog
         open={confirmEndOpen}

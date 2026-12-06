@@ -10,6 +10,8 @@ export { BoardCard } from './BoardCard';
 export { ActivityCard } from './ActivityCard';
 export { HistoryCard } from './HistoryCard';
 export { EndChallengeDialog } from './EndChallengeDialog';
+export { ChallengeFriendsDialog } from './ChallengeFriendsDialog';
+export { CompetitorsLeaderboard } from './CompetitorsLeaderboard';
 export { LoadingSkeleton } from './LoadingSkeleton';
 export { FeedbackBanner } from './FeedbackBanner';
 
