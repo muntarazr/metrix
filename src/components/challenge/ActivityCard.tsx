@@ -693,18 +693,18 @@ export function ActivityCard({
   };
 
   return (
-    <section className="rounded-2xl border border-border/70 bg-card p-2.5 sm:p-3.5 shadow-xs">
+    <section className="rounded-xl border border-border/60 bg-card/80 p-2 sm:p-2.5 shadow-xs">
       {/* Top Row: Segmented Switcher ("المقترحات" / "السجل") + Compact Action Toolbar */}
       <div
         className={cn(
           "flex items-center justify-between gap-2 transition-all",
-          !collapsed ? "pb-2.5 border-b border-border/50" : "",
+          !collapsed ? "pb-2 border-b border-border/50" : "",
         )}
       >
         <div
           role="tablist"
           aria-label={isArabic ? "التبديل بين المقترحات والسجل" : "Switch between Suggestions and Log"}
-          className="grid flex-1 sm:flex-initial grid-cols-2 sm:inline-flex items-center gap-1 rounded-xl border border-border/60 bg-muted/50 p-1"
+          className="grid flex-1 sm:flex-initial grid-cols-2 sm:inline-flex items-center gap-1 rounded-xl border border-border/60 bg-muted/50 p-0.5"
         >
           <button
             type="button"
@@ -715,7 +715,7 @@ export function ActivityCard({
               if (collapsed) setCollapsed(false);
             }}
             className={cn(
-              "flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer touch-manipulation select-none",
+              "flex h-7 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer touch-manipulation select-none",
               activeTab === "suggestions"
                 ? "bg-card text-foreground shadow-xs border border-border/60"
                 : "text-muted-foreground hover:text-foreground",
@@ -734,7 +734,7 @@ export function ActivityCard({
               if (collapsed) setCollapsed(false);
             }}
             className={cn(
-              "flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer touch-manipulation select-none",
+              "flex h-7 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer touch-manipulation select-none",
               activeTab === "history"
                 ? "bg-card text-foreground shadow-xs border border-border/60"
                 : "text-muted-foreground hover:text-foreground",
@@ -746,14 +746,14 @@ export function ActivityCard({
         </div>
 
         {/* Header Actions: Refresh (when expanded on suggestions) + Collapse/Expand */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
           {!collapsed && goalId && activeTab === "suggestions" && (
             <button
               type="button"
               onClick={() => handleRefreshSuggestions()}
               disabled={loadingSuggestions || dailyRefreshCount >= 2}
               className={cn(
-                "inline-flex h-7.5 w-7.5 items-center justify-center shrink-0 rounded-lg border border-border/60 transition-all active:scale-[0.98] outline-none touch-manipulation select-none",
+                "inline-flex h-7 w-7 items-center justify-center shrink-0 rounded-lg border border-border/60 transition-all active:scale-[0.98] outline-none touch-manipulation select-none",
                 dailyRefreshCount >= 2
                   ? "border-border/40 bg-muted/20 text-muted-foreground/50 cursor-not-allowed"
                   : "border-border/60 bg-muted/60 text-muted-foreground hover:bg-muted/90 hover:text-foreground cursor-pointer",
@@ -785,7 +785,7 @@ export function ActivityCard({
           <button
             type="button"
             onClick={() => setCollapsed((prev) => !prev)}
-            className="inline-flex h-7.5 w-7.5 shrink-0 touch-manipulation select-none items-center justify-center rounded-lg border border-border/60 bg-muted/60 text-muted-foreground transition-all hover:bg-muted/90 hover:text-foreground active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background cursor-pointer"
+            className="inline-flex h-7 w-7 shrink-0 touch-manipulation select-none items-center justify-center rounded-lg border border-border/60 bg-muted/60 text-muted-foreground transition-all hover:bg-muted/90 hover:text-foreground active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background cursor-pointer"
             aria-expanded={!collapsed}
             aria-label={
               collapsed
@@ -814,14 +814,14 @@ export function ActivityCard({
       ) : null}
 
       {!collapsed && (
-        <div className="mt-2 sm:mt-2.5">
+        <div className="mt-2">
           {/* TAB 1: SUGGESTED MILESTONES */}
           {activeTab === "suggestions" && (
-            <div>
+            <div className="space-y-2">
               {/* User Custom Direction / Proposals Input */}
               {goalId && (
-                <div className="mb-2.5 rounded-xl border border-border/70 bg-muted/20 p-2 transition-all">
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 sm:gap-2">
+                <div className="rounded-lg border border-border/60 bg-muted/25 p-1.5 transition-all">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5">
                     <div className="relative flex-1 min-w-0">
                       <input
                         type="text"
@@ -838,7 +838,7 @@ export function ActivityCard({
                             ? "وجّه نوعية المقترحات (مثلاً: مشروع تطبيقي، ماراثون تركيز...)"
                             : "Guide milestone direction (e.g. hands-on project, focus marathon...)"
                         }
-                        className="w-full h-8.5 rounded-lg border border-border/80 bg-background px-3 pe-15 text-xs text-foreground placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                        className="w-full h-8 rounded-lg border border-border/70 bg-background px-2.5 pe-14 text-xs text-foreground placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
                       />
                       <div className="absolute inset-y-0 end-1 flex items-center gap-0.5">
                         {customFocus && (
@@ -882,9 +882,9 @@ export function ActivityCard({
                       onClick={() => handleRefreshSuggestions(customFocus)}
                       disabled={loadingSuggestions || dailyRefreshCount >= 2 || !customFocus.trim()}
                       className={cn(
-                        "inline-flex h-8.5 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-all active:scale-[0.98] outline-none touch-manipulation select-none cursor-pointer",
+                        "inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-all active:scale-[0.98] outline-none touch-manipulation select-none cursor-pointer",
                         dailyRefreshCount >= 2 || !customFocus.trim()
-                          ? "border border-border/50 bg-muted/30 text-muted-foreground/50 cursor-not-allowed"
+                          ? "border border-border/50 bg-muted/40 text-muted-foreground/60 cursor-not-allowed"
                           : "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90",
                       )}
                       title={
@@ -912,28 +912,28 @@ export function ActivityCard({
 
               {/* Suggestions Display Guard: Only show suggestions if user provided a custom idea */}
               {!customFocus.trim() ? (
-                <div className="rounded-xl border border-dashed border-border/80 bg-muted/15 px-3 py-4 sm:py-5 text-center">
-                  <div className="mx-auto mb-1.5 flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <Sparkles className="h-4 w-4" />
+                <div className="rounded-lg border border-dashed border-border/70 bg-muted/15 px-3 py-3.5 text-center">
+                  <div className="mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <Sparkles className="h-3.5 w-3.5" />
                   </div>
-                  <h4 className="text-xs sm:text-[13px] font-bold text-foreground">
+                  <h4 className="text-xs font-bold text-foreground">
                     {isArabic ? "بانتظار تحديد فكرتك" : "Awaiting your milestone idea"}
                   </h4>
-                  <p className="mt-0.5 text-[11.5px] text-muted-foreground max-w-sm mx-auto leading-relaxed">
+                  <p className="mt-0.5 text-[11px] text-muted-foreground max-w-sm mx-auto leading-relaxed">
                     {isArabic
                       ? "اكتب نوع الإنجاز أو الفكرة التي تريدها أعلاه واضغط على توليد لعرض المقترحات المناسبة."
                       : "Type your milestone idea or focus area above and generate tailored suggestions."}
                   </p>
                 </div>
               ) : suggestions.length === 0 && !loadingSuggestions ? (
-                <div className="rounded-xl border border-dashed border-border/80 bg-muted/15 px-3 py-4 sm:py-5 text-center">
-                  <div className="mx-auto mb-1.5 flex h-8 w-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <Sparkles className="h-4 w-4" />
+                <div className="rounded-lg border border-dashed border-border/70 bg-muted/15 px-3 py-3.5 text-center">
+                  <div className="mx-auto mb-1 flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <Sparkles className="h-3.5 w-3.5" />
                   </div>
-                  <h4 className="text-xs sm:text-[13px] font-bold text-foreground">
+                  <h4 className="text-xs font-bold text-foreground">
                     {isArabic ? "لا توجد مقترحات حالية لهذا الطلب" : "No active suggestions for this prompt"}
                   </h4>
-                  <p className="mt-0.5 text-[11.5px] text-muted-foreground max-w-sm mx-auto">
+                  <p className="mt-0.5 text-[11px] text-muted-foreground max-w-sm mx-auto">
                     {isArabic
                       ? "اضغط أدناه لتوليد مقترحات ذكية بناءً على الفكرة التي كتبتها."
                       : "Click below to generate suggestions based on your input."}
@@ -944,7 +944,7 @@ export function ActivityCard({
                       onClick={() => handleRefreshSuggestions(customFocus)}
                       disabled={dailyRefreshCount >= 2}
                       className={cn(
-                        "mt-2.5 inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition shadow-xs active:scale-[0.98] cursor-pointer",
+                        "mt-2 inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition shadow-xs active:scale-[0.98] cursor-pointer",
                         dailyRefreshCount >= 2
                           ? "bg-muted text-muted-foreground cursor-not-allowed"
                           : "bg-primary text-primary-foreground hover:bg-primary/90",

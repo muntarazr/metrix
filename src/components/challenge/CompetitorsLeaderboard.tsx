@@ -12,6 +12,7 @@ interface CompetitorsLeaderboardProps {
   isArabic: boolean;
   numberFormatter: Intl.NumberFormat;
   onRetry: () => void;
+  embedded?: boolean;
 }
 
 function CompetitorStatPill({
@@ -181,10 +182,15 @@ export function CompetitorsLeaderboard({
   isArabic,
   numberFormatter,
   onRetry,
+  embedded = false,
 }: CompetitorsLeaderboardProps) {
+  const wrapperClass = embedded
+    ? 'p-2 sm:p-2.5'
+    : 'rounded-xl border border-border/50 bg-card p-2 sm:p-2.5 shadow-sm';
+
   if (loading) {
     return (
-      <section className="rounded-xl border border-border/50 bg-card p-2.5 sm:p-3 shadow-sm space-y-2 animate-pulse">
+      <section className={cn(wrapperClass, !embedded && 'p-2.5 sm:p-3', 'space-y-2 animate-pulse')}>
         <div className="flex items-center justify-between">
           <div className="h-4 w-36 rounded bg-muted/60" />
           <div className="h-4 w-12 rounded-full bg-muted/40" />
@@ -198,7 +204,7 @@ export function CompetitorsLeaderboard({
 
   if (error) {
     return (
-      <section className="rounded-xl border border-border/50 bg-card p-3 sm:p-4 shadow-sm text-center space-y-2.5">
+      <section className={cn(wrapperClass, !embedded && 'p-3 sm:p-4', 'text-center space-y-2.5 py-3')}>
         <div className="text-xs sm:text-sm font-semibold text-destructive">{error}</div>
         <button
           type="button"
@@ -215,7 +221,7 @@ export function CompetitorsLeaderboard({
   const competitors = data?.competitors ?? [];
 
   return (
-    <section className="rounded-xl border border-border/50 bg-card p-2 sm:p-2.5 shadow-sm">
+    <section className={wrapperClass}>
       {competitors.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border/70 bg-muted/20 px-3 py-5 text-center text-xs text-muted-foreground">
           {isArabic ? 'لا يوجد منافسون لعرضهم حالياً.' : 'No competitors to display yet.'}

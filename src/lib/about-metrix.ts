@@ -6,6 +6,34 @@ export const CONTACTS = {
 
 // Display versions are strings: 1.05 is not the number 1.05 or a package version.
 export const RELEASES = [{
+  version: '1.07',
+  features: {
+    ar: [
+      'دمج شريط التنقل مع لوحة التقدم للمنافسين في بطاقة موحدة لاستغلال المساحة العمودية.',
+    ],
+    en: [
+      'Merged the navigation switcher into the Competitors Progress card as a unified column to save vertical space.',
+    ],
+  },
+  fixes: {
+    ar: [
+      'إخفاء زر "تحدي مع الأصدقاء" عند عرض لوحة التقدم للمنافسين وإظهاره فقط في تبويب التحدي مع الأصدقاء.',
+    ],
+    en: [
+      'Hid the "Challenge with Friends" action button when viewing the Competitors Progress tab.',
+    ],
+  },
+  improvements: {
+    ar: [
+      'إزالة قسم توقعات الإنجاز والأنماط من لوحة التحليلات وتوزيع البطاقات المتبقية بشكل متوازن.',
+      'تقليل ارتفاع شريط المقترحات والسجل وتنسيق العناصر الداخلية بشكل أكثر تناسقاً.',
+    ],
+    en: [
+      'Removed the Goal Forecast & Patterns card from the analytics grid and balanced the remaining cards.',
+      'Reduced the vertical height of the Suggestions & Log header and refined its inner layout spacing.',
+    ],
+  },
+}, {
   version: '1.06',
   features: {
     ar: [
