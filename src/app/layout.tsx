@@ -63,7 +63,7 @@ export const metadata: Metadata = {
     default: "METRIX",
     template: "%s — METRIX",
   },
-  description: "Turn any goal into a plan you can actually follow.",
+  description: "حوّل أي هدف إلى خطة يومية واضحة — تخطيط ذكي، متابعة يومية، وتحديات وإنجازات.",
   applicationName: "METRIX",
   icons: {
     // No .ico here: `src/app/favicon.ico` is picked up by Next's file
@@ -81,15 +81,15 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "METRIX",
     title: "METRIX",
-    description: "Turn any goal into a plan you can actually follow.",
+    description: "حوّل أي هدف إلى خطة يومية واضحة — تخطيط ذكي، متابعة يومية، وتحديات وإنجازات.",
     locale: "ar_IQ",
     alternateLocale: ["en_US"],
-    images: [{ url: "/brand/og.png", width: 1200, height: 630, alt: "METRIX" }],
+    images: [{ url: "/brand/og.png", width: 1200, height: 630, alt: "METRIX — حوّل أي هدف إلى خطة يومية واضحة" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "METRIX",
-    description: "Turn any goal into a plan you can actually follow.",
+    description: "حوّل أي هدف إلى خطة يومية واضحة — تخطيط ذكي، متابعة يومية، وتحديات وإنجازات.",
     images: ["/brand/og.png"],
   },
 };

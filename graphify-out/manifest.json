@@ -714,9 +714,9 @@
     "semantic_hash": ""
   },
   "src/app/layout.tsx": {
-    "mtime": 1793980924.0296996,
-    "seen": 1794070835.9666739,
-    "ast_hash": "236caa9567eca6d325011f8b0b5a1440",
+    "mtime": 1796846190.8013816,
+    "seen": 1796846204.415658,
+    "ast_hash": "ea9bfcb618aa40d380ade03f65a7d350",
     "semantic_hash": ""
   },
   "src/app/login/page.tsx": {
@@ -2676,9 +2676,9 @@
     "semantic_hash": ""
   },
   "public/brand/og.png": {
-    "mtime": 1787642962.4009843,
-    "seen": 1794070835.966845,
-    "ast_hash": "f9db3f07eb68ed2893241f3c82681f97",
+    "mtime": 1796846160.8070865,
+    "seen": 1796846204.4221509,
+    "ast_hash": "764051a546337f99d4d372b98e1c2d4a",
     "semantic_hash": ""
   },
   "public/brand/og.svg": {
@@ -2802,15 +2802,15 @@
     "semantic_hash": ""
   },
   "src/lib/__tests__/onboarding.test.ts": {
-    "mtime": 1796686452.6144023,
-    "seen": 1796686484.714685,
-    "ast_hash": "20d6ffa691de2aed8072a121e97c931e",
+    "mtime": 1796845484.3200672,
+    "seen": 1796846204.419117,
+    "ast_hash": "28b55035dd955c19fe3af80b74b23adc",
     "semantic_hash": ""
   },
   "src/lib/about-metrix.ts": {
-    "mtime": 1796686452.6096725,
-    "seen": 1796686484.7148008,
-    "ast_hash": "74d272e433828d45b376d057d328428f",
+    "mtime": 1796845484.3074863,
+    "seen": 1796846204.419234,
+    "ast_hash": "59b51f480cf9808d1dc3fa24f1af38c9",
     "semantic_hash": ""
   },
   "src/lib/data-mining/association-rules.ts": {

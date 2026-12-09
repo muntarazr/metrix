@@ -1,7 +1,7 @@
 # Graph Report - METRIX  (2026-12-09)
 
 ## Corpus Check
-- 466 files · ~351,205 words
+- 466 files · ~351,491 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 20 file(s) not represented in the graph (top: (none) 7, .lock 7, .css 3)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b155ba63`
+- Built from commit: `62ae237a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -673,7 +673,7 @@ Nodes (8): 💬 أرشيف التوجيهات والملاحظات من Telegram
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `react` connect `react-native` to `challenge/index.ts`, `answer-helpers.ts`, `ManualReviewStep.tsx`, `lucide-react-native`, `createClient`, `cn`, `mobile/package.json`, `language.ts`, `IconPicker.tsx`, `FocusModals`, `create-goal/index.tsx`, `utils.ts`, `ManualDurationStep.tsx`, `📋 جدول المهام الساعية (Hourly Execution Ledger)`, `progress-log-actions.ts`, `goal-edit-types.tsx`, `useDashboardData.ts`, `Language`, `lib/daily-focus.ts`, `Button`, `daily-log-feedback.ts`, `Button`, `home/page.tsx`, `TaskFocusMode.tsx`, `DataMiningModal.tsx`, `TaskEditDialog.tsx`, `SubTaskItem.tsx`, `goal/[id].tsx`, `radix-ui`, `dashboard/GrowthChart.tsx`, `useTranslation.ts`, `Dashboard.tsx`, `goal-creator-types.ts`, `useAuth.tsx`, `src/lib/api.ts`, `SubTaskItem.tsx`, `GoalCreatorPage.tsx`, `OrbitDock.tsx`, `DayCalendarGrid.tsx`, `utils.ts`, `app/page.tsx`, `ReleaseNotesDialog.tsx`, `WelcomeDialog.tsx`, `GooeyIndicator.tsx`, `task-colors.ts`, `DailyFocusSession`, `GoalReviewStep.tsx`, `TaskSkipPopover.tsx`?**
-  _High betweenness centrality (0.199) - this node is a cross-community bridge._
+  _High betweenness centrality (0.203) - this node is a cross-community bridge._
 - **Are the 66 inferred relationships involving `📋 جدول المهام الساعية (Hourly Execution Ledger)` (e.g. with `icon()` and `LoginPage()`) actually correct?**
   _`📋 جدول المهام الساعية (Hourly Execution Ledger)` has 66 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `PATH`, `NODE_ENV`, `expo/tsconfig.base` to the rest of the system?**
@@ -681,8 +681,8 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `challenge/index.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.09783183500793231 - nodes in this community are weakly interconnected._
 - **Why does `cn()` connect `cn` to `challenge/index.ts`, `answer-helpers.ts`, `IconPicker.tsx`, `utils.ts`, `ManualDurationStep.tsx`, `📋 جدول المهام الساعية (Hourly Execution Ledger)`, `progress-log-actions.ts`, `goal-edit-types.tsx`, `Language`, `Button`, `daily-log-feedback.ts`, `Button`, `TaskFocusMode.tsx`, `DataMiningModal.tsx`, `TaskEditDialog.tsx`, `SubTaskItem.tsx`, `radix-ui`, `dashboard/GrowthChart.tsx`, `task-hierarchy.ts`, `Dashboard.tsx`, `goal-creator-types.ts`, `SubTaskItem.tsx`, `GoalCreatorPage.tsx`, `OrbitDock.tsx`, `DayCalendarGrid.tsx`, `utils.ts`, `app/page.tsx`, `task-colors.ts`, `DailyFocusSession`, `GoalReviewStep.tsx`, `TaskSkipPopover.tsx`?**
-  _High betweenness centrality (0.100) - this node is a cross-community bridge._
+  _High betweenness centrality (0.088) - this node is a cross-community bridge._
 - **Should `answer-helpers.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.07017543859649122 - nodes in this community are weakly interconnected._
-- **Why does `📋 جدول المهام الساعية (Hourly Execution Ledger)` connect `📋 جدول المهام الساعية (Hourly Execution Ledger)` to `challenge/index.ts`, `cn`, `build_svg.py`, `language.ts`, `IconPicker.tsx`, `FocusModals`, `ManualDurationStep.tsx`, `progress-log-actions.ts`, `goal-edit-types.tsx`, `Language`, `lib/daily-focus.ts`, `Button`, `daily-log-feedback.ts`, `Button`, `TaskFocusMode.tsx`, `TaskEditDialog.tsx`, `Dashboard.tsx`, `SubTaskItem.tsx`, `GoalCreatorPage.tsx`, `OrbitDock.tsx`, `utils.ts`, `AvatarModalHarness`, `task-colors.ts`, `DailyFocusSession`, `GoalReviewStep.tsx`, `TaskSkipPopover.tsx`?**
-  _High betweenness centrality (0.061) - this node is a cross-community bridge._
+- **Why does `@supabase/supabase-js` connect `requireUser` to `createClient`, `mobile/package.json`, `next`, `progress-log-actions.ts`, `Language`, `lib/daily-focus.ts`, `goal-exporter.test.ts`, `types/index.ts`, `src/lib/goal-persistence.ts`, `migrate-to-imagekit.mjs`, `Dashboard.tsx`, `useAuth.tsx`, `SubTaskItem.tsx`, `mobile/src/lib/goal-exporter.ts`, `by-goal/route.ts`, `@supabase/supabase-js`, `app/page.tsx`, `ReleaseNotesDialog.tsx`, `WelcomeDialog.tsx`?**
+  _High betweenness centrality (0.058) - this node is a cross-community bridge._
