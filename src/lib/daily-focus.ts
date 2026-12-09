@@ -73,6 +73,7 @@ export interface DailyFocusSuggestion {
   adjusted_time_required?: number | null;
   changes?: TaskFieldChanges;
   status?: 'pending' | 'applied' | 'rejected';
+  rejection_reason?: string;
 }
 
 export interface DailyFocusResult {
@@ -87,6 +88,8 @@ export interface DailyFocusResult {
   suggestions_unlocked: boolean;
   answered_days_count: number;
   required_answer_days: number;
+  logged_days_count?: number;
+  required_logged_days?: number;
   safe_redirection?: {
     message?: string;
     alternatives?: string[];
@@ -113,7 +116,7 @@ export interface DailyFocusRequestPayload {
 }
 
 const DAILY_FOCUS_ID_PREFIX = 'daily-focus';
-export const DAILY_FOCUS_REQUIRED_DAYS = 1;
+export const DAILY_FOCUS_REQUIRED_DAYS = 5;
 
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
@@ -219,6 +222,11 @@ function normalizeSuggestion(
       ? rawStatus
       : 'pending';
 
+  const rejectionReason =
+    typeof value.rejection_reason === 'string' && value.rejection_reason.trim()
+      ? value.rejection_reason.trim()
+      : undefined;
+
   return {
     id:
       typeof value.id === 'string' && value.id.trim()
@@ -261,6 +269,7 @@ function normalizeSuggestion(
     adjusted_time_required: adjustedTime,
     changes,
     status,
+    rejection_reason: rejectionReason,
   };
 }
 
@@ -322,6 +331,14 @@ export function normalizeDailyFocusResult(
       1,
       Number(value.required_answer_days) || DAILY_FOCUS_REQUIRED_DAYS,
     ),
+    logged_days_count:
+      typeof value.logged_days_count === 'number'
+        ? Math.max(0, value.logged_days_count)
+        : undefined,
+    required_logged_days:
+      typeof value.required_logged_days === 'number'
+        ? Math.max(1, value.required_logged_days)
+        : DAILY_FOCUS_REQUIRED_DAYS,
     suggestions: suggestionsSource
       .map((item, index) => normalizeSuggestion(item, index))
       .filter((item): item is DailyFocusSuggestion => Boolean(item)),
@@ -406,7 +423,9 @@ export function buildDailyFocusSessionFromRow(
   row: DailyFocusEntryRow,
   options?: {
     answeredDaysCount?: number;
+    loggedDaysCount?: number;
     requiredAnswerDays?: number;
+    requiredLoggedDays?: number;
   },
 ): DailyFocusSession {
   let rawSuggestions: unknown[] = [];
@@ -414,6 +433,7 @@ export function buildDailyFocusSessionFromRow(
 
   let appliedIds: string[] = [];
   let rejectedIds: string[] = [];
+  let rejectedReasons: Record<string, string> = {};
 
   if (Array.isArray(row.suggestions)) {
     rawSuggestions = row.suggestions;
@@ -436,6 +456,17 @@ export function buildDailyFocusSessionFromRow(
     if (Array.isArray(row.suggestions.rejected_ids)) {
       rejectedIds = row.suggestions.rejected_ids.filter((item): item is string => typeof item === 'string');
     }
+    if (isRecord(row.suggestions.rejected_reasons)) {
+      rejectedReasons = Object.entries(row.suggestions.rejected_reasons).reduce<Record<string, string>>(
+        (acc, [key, val]) => {
+          if (typeof val === 'string' && val.trim()) {
+            acc[key] = val.trim();
+          }
+          return acc;
+        },
+        {},
+      );
+    }
   }
 
   const normalizedSuggestions = rawSuggestions
@@ -446,6 +477,9 @@ export function buildDailyFocusSessionFromRow(
         suggestion.status = 'applied';
       } else if (rejectedIds.includes(suggestion.id)) {
         suggestion.status = 'rejected';
+        if (rejectedReasons[suggestion.id]) {
+          suggestion.rejection_reason = rejectedReasons[suggestion.id];
+        }
       }
       return suggestion;
     })
@@ -455,7 +489,12 @@ export function buildDailyFocusSessionFromRow(
     1,
     options?.requiredAnswerDays || DAILY_FOCUS_REQUIRED_DAYS,
   );
+  const requiredLoggedDays = Math.max(
+    1,
+    options?.requiredLoggedDays || DAILY_FOCUS_REQUIRED_DAYS,
+  );
   const answeredDaysCount = Math.max(0, options?.answeredDaysCount || 0);
+  const loggedDaysCount = Math.max(0, options?.loggedDaysCount || 0);
 
   return {
     id: row.id,
@@ -467,9 +506,13 @@ export function buildDailyFocusSessionFromRow(
     answer_coaching: row.answer_coaching || '',
     quick_options: quickOptions,
     suggestions: normalizedSuggestions,
-    suggestions_unlocked: answeredDaysCount >= requiredAnswerDays,
+    suggestions_unlocked:
+      answeredDaysCount >= requiredAnswerDays &&
+      loggedDaysCount >= requiredLoggedDays,
     answered_days_count: answeredDaysCount,
     required_answer_days: requiredAnswerDays,
+    logged_days_count: loggedDaysCount,
+    required_logged_days: requiredLoggedDays,
     answer: row.answer || '',
     answered_at: row.answered_at || null,
     addedSuggestionIds: appliedIds,

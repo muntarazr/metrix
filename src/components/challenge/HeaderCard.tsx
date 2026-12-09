@@ -26,6 +26,8 @@ interface HeaderCardProps {
   copied: boolean;
   locale: string;
   numberFormatter: Intl.NumberFormat;
+  meName?: string;
+  opponentName?: string;
   ui: {
     inviteLabel: string;
     noCode: string;
@@ -70,6 +72,8 @@ export function HeaderCard({
   copied,
   locale,
   numberFormatter,
+  meName,
+  opponentName,
   ui,
   t,
   onCreate,
@@ -81,6 +85,11 @@ export function HeaderCard({
   embedded = false,
 }: HeaderCardProps) {
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const isArabic = locale.startsWith('ar');
+  const resolvedMeName = meName || snapshot.me?.displayName || (isArabic ? 'أنت' : 'You');
+  const resolvedOpponentName =
+    opponentName || snapshot.opponent?.displayName || (isArabic ? 'المنافس' : 'Opponent');
+
   const shellClass =
     'overflow-hidden border-border bg-card shadow-sm shadow-black/[0.02]';
   const innerPanelClass =
@@ -200,8 +209,8 @@ export function HeaderCard({
       {snapshot.status === 'active' && (
         <div className={innerPanelClass}>
           <div className={cn('grid gap-2', embedded ? 'grid-cols-2' : 'grid-cols-1 min-[420px]:grid-cols-3')}>
-            <MetricBox label={ui.total} value={numberFormatter.format(snapshot.scoreboard.me.total)} toneClass="text-chart-2" />
-            <MetricBox label={ui.total} value={numberFormatter.format(snapshot.scoreboard.opponent.total)} toneClass="text-primary" />
+            <MetricBox label={resolvedMeName} value={numberFormatter.format(snapshot.scoreboard.me.total)} toneClass="text-chart-2" />
+            <MetricBox label={resolvedOpponentName} value={numberFormatter.format(snapshot.scoreboard.opponent.total)} toneClass="text-primary" />
             {!embedded && <MetricBox label={ui.lead} value={leadText} />}
           </div>
 
@@ -225,8 +234,8 @@ export function HeaderCard({
       {snapshot.status === 'ended' && (
         <div className={innerPanelClass}>
           <div className={cn('grid gap-2', embedded ? 'grid-cols-2' : 'grid-cols-1 min-[420px]:grid-cols-3')}>
-            <MetricBox label={ui.total} value={numberFormatter.format(snapshot.scoreboard.me.total)} toneClass="text-chart-2" />
-            <MetricBox label={ui.total} value={numberFormatter.format(snapshot.scoreboard.opponent.total)} toneClass="text-primary" />
+            <MetricBox label={resolvedMeName} value={numberFormatter.format(snapshot.scoreboard.me.total)} toneClass="text-chart-2" />
+            <MetricBox label={resolvedOpponentName} value={numberFormatter.format(snapshot.scoreboard.opponent.total)} toneClass="text-primary" />
             {!embedded && <MetricBox label={ui.endedAt} value={formatDate(snapshot.endedAt, locale)} />}
           </div>
 
@@ -241,6 +250,25 @@ export function HeaderCard({
             {busyAction === 'create' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
             {ui.rematch}
           </button>
+
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+            <input
+              value={joinCode}
+              onChange={(event) => onJoinCodeChange(event.target.value.toUpperCase())}
+              placeholder={t.challengeCodePlaceholder}
+              maxLength={8}
+              className="h-10 w-full sm:w-auto sm:flex-1 min-w-0 rounded-xl border border-border/70 bg-card px-3 py-2.5 text-base sm:text-sm font-mono tracking-[0.18em] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background"
+              dir="ltr"
+            />
+            <button
+              onClick={onJoin}
+              disabled={busyAction !== null || joinCode.trim().length < 8}
+              className="flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-border/70 bg-muted/60 px-3 text-xs font-semibold text-foreground transition-all hover:bg-muted active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background disabled:opacity-50 cursor-pointer"
+            >
+              {busyAction === 'join' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
+              {t.joinByCode}
+            </button>
+          </div>
         </div>
       )}
     </section>

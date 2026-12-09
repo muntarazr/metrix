@@ -6,6 +6,40 @@ export const CONTACTS = {
 
 // Display versions are strings: 1.05 is not the number 1.05 or a package version.
 export const RELEASES = [{
+  version: '1.08',
+  features: {
+    ar: [
+      'توحيد صفحة التحدي في 3 تبويبات رئيسية: الترتيب العام، تحدي مع الأصدقاء، والإنجازات.',
+      'تطبيق شرط المعايرة الموحّد (5 أيام تسجيل بنقاط + 5 أسئلة تركيز يومية) لفتح التوصيات الذكية للمهام ومقترحات الإنجازات.',
+      'التحقق التلقائي من الإنجازات المحفوظة واكتشاف الإنجازات الجديدة عند تسجيل التقدم اليومي.',
+    ],
+    en: [
+      'Unified the Challenge page into 3 main tabs: Leaderboard, Challenge with Friends, and Achievements.',
+      'Enforced the unified 5+5 calibration gate (5 logged days with points + 5 answered daily focus questions) for task and achievement suggestions.',
+      'Automatic verification of saved achievement targets and detection of newly earned milestones during daily progress logging.',
+    ],
+  },
+  fixes: {
+    ar: [
+      'إصلاح توقيت حساب نقاط التحدي الثنائي ليبدأ من انضمام الطرف الثاني، ومنع احتساب النقاط بعد انتهاء التحدي.',
+      'إصلاح حفظ نقاط المقترحات وإلغاء احتساب القبول كإنجاز مكتمل، وإلزام كتابة سبب الرفض لتحسين دقة المقترحات.',
+    ],
+    en: [
+      'Fixed 1v1 challenge scoring start time to begin when the second player joins and clamped scores at challenge end.',
+      'Fixed saved suggestion points, separated saving targets from completion, and required written rejection reasons to improve future AI suggestions.',
+    ],
+  },
+  improvements: {
+    ar: [
+      'إضافة شريط مقارنة مباشر في التحدي الثنائي، وعرض النتائج النهائية والفائز في السجل، وتثبيت صفك في الترتيب العام.',
+      'توحيد شبكة كروت الإنجازات مع قص النصوص الطويلة وإضافة قوائم منسدلة مدمجة لشرح آلية العمل.',
+    ],
+    en: [
+      'Added a live head-to-head progress bar, final scores and winner badges in duel history, and a sticky current-user row on the leaderboard.',
+      'Standardized the achievements card grid with text clamping and added compact collapsible guides.',
+    ],
+  },
+}, {
   version: '1.07',
   features: {
     ar: [

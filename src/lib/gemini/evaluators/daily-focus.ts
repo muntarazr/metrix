@@ -78,7 +78,13 @@ export async function generateDailyFocus(
     answer?: string;
     existingQuestion?: string;
     history?: DailyFocusHistoryItem[];
-    rejectedSuggestions?: Array<{ title?: string; reason?: string; action_summary?: string }>;
+    rejectedSuggestions?: Array<{
+      title?: string;
+      reason?: string;
+      action_summary?: string;
+      rejection_reason?: string;
+    }>;
+    loggedDaysCount?: number;
     language?: "ar" | "en";
   } = {},
 ): Promise<DailyFocusResult> {
@@ -102,6 +108,8 @@ export async function generateDailyFocus(
       suggestions_unlocked: false,
       answered_days_count: 0,
       required_answer_days: DAILY_FOCUS_REQUIRED_DAYS,
+      logged_days_count: 0,
+      required_logged_days: DAILY_FOCUS_REQUIRED_DAYS,
       safe_redirection: {
         message: safetyCheck.reason,
         alternatives: [
@@ -116,28 +124,35 @@ export async function generateDailyFocus(
   const userLanguage =
     options.language || ((goalContext as any).language === "en" ? "en" : "ar");
   const isArabic = userLanguage === "ar";
-  const userGoalCreatedDate =
-    typeof goalContext.created_at === "string" &&
-    goalContext.created_at.trim()
-      ? goalContext.created_at.split("T")[0]
-      : currentDate;
 
-  const msPerDay = 1000 * 60 * 60 * 24;
-  const createdDateObj = new Date(userGoalCreatedDate);
-  const currentDateObj = new Date(currentDate);
-  const diffDays = Math.max(
-    0,
-    Math.floor(
-      (currentDateObj.getTime() - createdDateObj.getTime()) / msPerDay,
-    ),
+  const distinctLoggedDaysWithPoints = new Set(
+    recentLogs
+      .filter(
+        (log) =>
+          typeof log.created_at === "string" &&
+          log.created_at.trim().length > 0 &&
+          (Number(log.ai_score) || 0) > 0,
+      )
+      .map((log) => log.created_at.split("T")[0]),
+  ).size;
+
+  const loggedDaysCount = Math.max(
+    distinctLoggedDaysWithPoints,
+    typeof options.loggedDaysCount === "number"
+      ? Math.max(0, options.loggedDaysCount)
+      : 0,
   );
 
-  const answeredDaysCount = Math.max(
-    0,
-    Array.isArray(options.history) ? options.history.length : 0,
-  );
-  // Strict 5-day lock rule: only unlock suggestions once the goal is at least 5 days old
-  const suggestionsUnlocked = diffDays >= DAILY_FOCUS_REQUIRED_DAYS;
+  const historyCount = Array.isArray(options.history)
+    ? options.history.length
+    : 0;
+  const hasCurrentAnswer = Boolean(options.answer && options.answer.trim());
+  const answeredDaysCount = historyCount + (hasCurrentAnswer ? 1 : 0);
+
+  // Strict 5+5 unlock gate: 5+ distinct days with logged points AND 5+ answered daily focus questions
+  const suggestionsUnlocked =
+    loggedDaysCount >= DAILY_FOCUS_REQUIRED_DAYS &&
+    answeredDaysCount >= DAILY_FOCUS_REQUIRED_DAYS;
 
   const activeTasks = taskRows.map((task) => ({
     id: task.id,
@@ -180,18 +195,21 @@ CONTEXT RULES:
    - Deliver "answer_coaching": 2-3 sentences of candid, actionable feedback that highlights whether their execution matches reality.
    - "suggestions":
      * If suggestions_unlocked is FALSE: MUST RETURN EMPTY ARRAY []. Do NOT invent suggestions early.
-     * If suggestions_unlocked is TRUE: Provide 1 to 3 HIGH-VALUE adjustments. Each suggestion must address real friction or optimization.
+     * If suggestions_unlocked is TRUE: Provide 2 to 4 HIGH-VALUE suggestions grounded in the user's 5+ days of logs, 5+ answered focus questions, and all previously rejected suggestions (with their written rejection reasons).
+       CRITICAL: You MUST include BOTH categories when ACTIVE TASKS exist:
+       1) At least one new accelerating task ("change_type": "add_task") to speed up progress toward the goal.
+       2) At least one modification to an existing task ("change_type": "modify_task") to fix bottlenecks, friction, or execution problems.
 
 CRITICAL SUGGESTION TYPES & RULES:
 RULE A: MODIFY EXISTING TASK ("change_type": "modify_task")
-- When the user struggles with or needs to tweak an existing task from ACTIVE TASKS (e.g., duration is too long, overwhelmed, inconsistent, unclear criteria):
+- Target an existing task from ACTIVE TASKS where logs or focus answers reveal a bottleneck, friction, unrealistic time, or unclear completion criteria:
   * NEVER invent an administrative verb title as a task name (e.g., NEVER say "تقليص مدة الكتابة" or "Reduce writing duration"). That is an action, NOT a task!
   * You MUST target the existing task from ACTIVE TASKS:
     - "target_task_id": Exact UUID of the task from ACTIVE TASKS.
     - "target_task_title": The exact existing task description.
     - "title": The exact existing task description (e.g., "ممارسة الكتابة").
     - "action_summary": A crisp 1-sentence headline describing the change in ${isArabic ? "Arabic" : "English"} (e.g., "تقليل وقت الكتابة من 45 إلى 20 دقيقة وتعديل معيار الإنجاز لمنع التراكم").
-    - "reason": Analytical 1-2 sentences referencing the user's answer and logs explaining why this modification solves their friction.
+    - "reason": Analytical 1-2 sentences citing evidence from the user's 5+ days of logs and 5+ focus answers explaining why this modification fixes the bottleneck.
     - "changes": An object containing the new proposed values (only include what changes):
       {
         "time_required_minutes": number or null,
@@ -202,17 +220,18 @@ RULE A: MODIFY EXISTING TASK ("change_type": "modify_task")
       }
     - "support_type": "task_adjustment"
 
-RULE B: ADD NEW TASK ("change_type": "add_task")
-- Only propose this if there is a genuinely missing habit or supportive action that doesn't exist in ACTIVE TASKS.
+RULE B: ADD NEW ACCELERATING TASK ("change_type": "add_task")
+- Propose a concrete new task or habit that is NOT already in ACTIVE TASKS and will directly accelerate goal progress based on the user's 5+ days of logs and 5+ answered focus questions.
 - "title": A clean, concrete task name (e.g., "قراءة 5 صفحات بالإنجليزية"), NEVER "إضافة مهمة كذا".
-- "action_summary": Brief summary of the new habit.
+- "action_summary": Brief summary of how this new task accelerates the goal.
+- "reason": Analytical 1-2 sentences grounded in the user's logs, focus answers, and rejection history explaining why this new task speeds up results.
 - "completion_criteria", "time_required_minutes", "frequency", "impact_weight".
 - "support_type": "goal_task"
 
 CRITICAL GUARDRAILS:
 - NEVER name a task "تقليص..." or "تعديل..." or "إضافة...". A task title must be a real actionable activity.
 - For modifications, always preserve the existing task and provide "changes".
-- Respect user history and rejections: if the user rejected an adjustment before, do NOT suggest it again.
+- Respect user history and rejections: carefully read every entry in PREVIOUSLY REJECTED SUGGESTIONS and its "rejection_reason". NEVER repeat a rejected suggestion or propose anything that conflicts with the user's written rejection reason.
 - Output MUST be valid JSON only.
 
 OUTPUT JSON FORMAT:
@@ -257,9 +276,9 @@ GOAL CONTEXT:
 - Current Points: ${goalContext.current_points ?? 0}
 - Target Points: ${goalContext.target_points ?? 0}
 - Current Date: ${currentDate}
-- Goal Created Date: ${userGoalCreatedDate}
-- Days Since Goal Creation: ${diffDays}
-- Suggestions Unlocked Status: ${suggestionsUnlocked ? "UNLOCKED (Goal is 5+ days old)" : "LOCKED (Goal is under 5 days old - suggestions strictly forbidden)"}
+- Logged Days With Points: ${loggedDaysCount}/${DAILY_FOCUS_REQUIRED_DAYS}
+- Answered Focus Questions: ${answeredDaysCount}/${DAILY_FOCUS_REQUIRED_DAYS}
+- Suggestions Unlocked Status: ${suggestionsUnlocked ? "UNLOCKED (5+ logged days with points AND 5+ answered focus questions)" : "LOCKED (Requires 5+ logged days with points AND 5+ answered focus questions - suggestions strictly forbidden)"}
 
 ACTIVE TASKS:
 ${JSON.stringify(activeTasks, null, 2)}
@@ -272,7 +291,7 @@ ${JSON.stringify(options.history || [], null, 2)}
 
 ${
   options.rejectedSuggestions && options.rejectedSuggestions.length > 0
-    ? `PREVIOUSLY REJECTED SUGGESTIONS BY USER (Do NOT repeat these or similar rejected recommendations):
+    ? `PREVIOUSLY REJECTED SUGGESTIONS BY USER WITH WRITTEN REASONS (Do NOT repeat these or violate the user's written rejection reasons):
 ${JSON.stringify(options.rejectedSuggestions, null, 2)}
 `
     : ""
@@ -280,7 +299,7 @@ ${JSON.stringify(options.rejectedSuggestions, null, 2)}
 MODE:
 ${
   options.answer && options.answer.trim()
-    ? `USER ANSWERED TODAY'S QUESTION:\nExisting Question: "${options.existingQuestion || ""}"\nUser Answer: "${options.answer}"\n\nPlease deliver coaching and (if unlocked) suggestions.`
+    ? `USER ANSWERED TODAY'S QUESTION:\nExisting Question: "${options.existingQuestion || ""}"\nUser Answer: "${options.answer}"\n\nPlease deliver coaching and (if unlocked) include BOTH add_task accelerating suggestions and modify_task bottleneck fixes.`
     : `NEW QUESTION GENERATION MODE:\nNo answer yet. Formulate the single sharpest question for today.`
 }
 `;
@@ -313,6 +332,8 @@ ${
       suggestions_unlocked: suggestionsUnlocked,
       answered_days_count: answeredDaysCount,
       required_answer_days: DAILY_FOCUS_REQUIRED_DAYS,
+      logged_days_count: loggedDaysCount,
+      required_logged_days: DAILY_FOCUS_REQUIRED_DAYS,
       suggestions: !suggestionsUnlocked
         ? []
         : (Array.isArray(parsed.suggestions) ? parsed.suggestions : [])

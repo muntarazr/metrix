@@ -27,11 +27,13 @@ type Language = "ar" | "en";
 
 const MAX_MILESTONE_NAME_LENGTH = 120;
 const MAX_USER_INPUT_LENGTH = 6_000;
+const MAX_USER_SUGGESTION_DESCRIPTION_LENGTH = 2_000;
 const MAX_TASK_DESCRIPTIONS = 80;
 const MAX_TASK_DESCRIPTION_LENGTH = 500;
 const MIN_TARGET_POINTS = 100;
 const MAX_TARGET_POINTS = 10_000_000;
 const MAX_DAILY_CAP = 100_000;
+const REQUIRED_UNLOCK_DAYS = 5;
 
 type CreateMilestonePayload = {
   goalId: string;
@@ -51,6 +53,13 @@ type DbErrorLike = {
   details?: string;
 };
 
+type GoalUnlockStatus = {
+  isLocked: boolean;
+  requiredDays: number;
+  loggedDaysCount: number;
+  answeredDaysCount: number;
+};
+
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
@@ -61,6 +70,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
+}
+
+function localize(language: Language, ar: string, en: string) {
+  return language === "en" ? en : ar;
 }
 
 function badRequest(message: string) {
@@ -137,14 +150,26 @@ function validateCreatePayload(
     return { ok: false, response: badRequest("Invalid JSON payload") };
   }
 
+  const language = normalizeLanguage(body.language);
+
   const goalId = trimString(body.goalId, 80);
   if (!goalId) {
-    return { ok: false, response: badRequest("Missing or invalid goalId") };
+    return {
+      ok: false,
+      response: badRequest(
+        localize(language, "معرّف الهدف مفقود أو غير صالح.", "Missing or invalid goalId"),
+      ),
+    };
   }
 
   const userInput = trimString(body.userInput, MAX_USER_INPUT_LENGTH);
   if (!userInput) {
-    return { ok: false, response: badRequest("Missing or invalid userInput") };
+    return {
+      ok: false,
+      response: badRequest(
+        localize(language, "وصف الإنجاز مفقود أو غير صالح.", "Missing or invalid userInput"),
+      ),
+    };
   }
 
   const milestoneName = trimString(
@@ -154,7 +179,9 @@ function validateCreatePayload(
   if (!milestoneName) {
     return {
       ok: false,
-      response: badRequest("Missing or invalid milestoneName"),
+      response: badRequest(
+        localize(language, "اسم الإنجاز مفقود أو غير صالح.", "Missing or invalid milestoneName"),
+      ),
     };
   }
 
@@ -167,7 +194,11 @@ function validateCreatePayload(
     return {
       ok: false,
       response: badRequest(
-        `targetPoints must be a finite number of at least ${MIN_TARGET_POINTS}`,
+        localize(
+          language,
+          `يجب أن تكون النقاط المستهدفة رقماً لا يقل عن ${MIN_TARGET_POINTS}.`,
+          `targetPoints must be a finite number of at least ${MIN_TARGET_POINTS}`,
+        ),
       ),
     };
   }
@@ -176,7 +207,13 @@ function validateCreatePayload(
   if (dailyCap === null) {
     return {
       ok: false,
-      response: badRequest("dailyCap must be a positive finite number"),
+      response: badRequest(
+        localize(
+          language,
+          "يجب أن يكون الحد اليومي رقماً موجباً صالحاً.",
+          "dailyCap must be a positive finite number",
+        ),
+      ),
     };
   }
 
@@ -191,7 +228,7 @@ function validateCreatePayload(
       aspectRatio: normalizeAspectRatio(body.aspectRatio),
       tasksDescriptions: normalizeTaskDescriptions(body.tasksDescriptions),
       goalContext: normalizeGoalContext(body.goalContext),
-      language: normalizeLanguage(body.language),
+      language,
     },
   };
 }
@@ -208,21 +245,37 @@ function getRpcHttpStatus(error: DbErrorLike) {
   return 500;
 }
 
-function getRpcClientMessage(error: DbErrorLike, fallback: string) {
+function getRpcClientMessage(
+  error: DbErrorLike,
+  fallback: string,
+  language: Language = "en",
+) {
   if (isRpcMissing(error)) {
-    return "Required milestone database migration is not installed.";
+    return localize(
+      language,
+      "ترقية قاعدة البيانات المطلوبة للإنجازات غير مثبتة.",
+      "Required milestone database migration is not installed.",
+    );
   }
 
   if (error.message?.includes("not_a_milestone")) {
-    return "Log is not a milestone.";
+    return localize(language, "هذا السجل ليس إنجازاً.", "Log is not a milestone.");
   }
 
   if (error.message?.includes("goal_not_found_or_access_denied")) {
-    return "Goal not found or access denied.";
+    return localize(
+      language,
+      "الهدف غير موجود أو لا تملك صلاحية الوصول إليه.",
+      "Goal not found or access denied.",
+    );
   }
 
   if (error.message?.includes("log_not_found_or_access_denied")) {
-    return "Log not found or access denied.";
+    return localize(
+      language,
+      "السجل غير موجود أو لا تملك صلاحية الوصول إليه.",
+      "Log not found or access denied.",
+    );
   }
 
   return fallback;
@@ -265,6 +318,60 @@ function getTierScorePolicy(tier: unknown) {
   }
 }
 
+async function getGoalUnlockStatus(
+  supabase: Awaited<ReturnType<typeof createRequestClient>>,
+  goalId: string,
+  userId: string,
+): Promise<GoalUnlockStatus> {
+  const [logsRes, answersRes] = await Promise.all([
+    supabase
+      .from("daily_logs")
+      .select("created_at")
+      .eq("goal_id", goalId)
+      .eq("user_id", userId)
+      .gt("ai_score", 0),
+    supabase
+      .from("daily_focus_answers")
+      .select("prompt_date")
+      .eq("goal_id", goalId)
+      .eq("user_id", userId)
+      .not("answer", "is", null)
+      .not("answered_at", "is", null),
+  ]);
+
+  if (logsRes.error) throw logsRes.error;
+  if (answersRes.error) throw answersRes.error;
+
+  const loggedUtcDates = new Set<string>();
+  for (const row of logsRes.data || []) {
+    if (typeof row.created_at === "string" && row.created_at) {
+      const parsed = new Date(row.created_at);
+      if (!Number.isNaN(parsed.getTime())) {
+        loggedUtcDates.add(parsed.toISOString().slice(0, 10));
+      }
+    }
+  }
+
+  const answeredPromptDates = new Set<string>();
+  for (const row of answersRes.data || []) {
+    if (typeof row.prompt_date === "string" && row.prompt_date.trim()) {
+      answeredPromptDates.add(row.prompt_date.trim());
+    }
+  }
+
+  const loggedDaysCount = loggedUtcDates.size;
+  const answeredDaysCount = answeredPromptDates.size;
+
+  return {
+    isLocked:
+      loggedDaysCount < REQUIRED_UNLOCK_DAYS ||
+      answeredDaysCount < REQUIRED_UNLOCK_DAYS,
+    requiredDays: REQUIRED_UNLOCK_DAYS,
+    loggedDaysCount,
+    answeredDaysCount,
+  };
+}
+
 async function removeMilestoneImage(
   supabase: Awaited<ReturnType<typeof createRequestClient>>,
   imageUrl: string | null,
@@ -297,6 +404,64 @@ type SuggestedMilestoneDto = {
   accentColor: (typeof ALLOWED_ACCENT_COLORS)[number];
 };
 
+type GoalUserSuggestionSource = "user" | "generated";
+type GoalUserSuggestionStatus = "active" | "claimed";
+
+type GoalUserSuggestionDto = {
+  id: string;
+  goalId: string;
+  userId: string;
+  title: string;
+  description: string;
+  tier: MilestoneTier;
+  points: number;
+  accentColor: (typeof ALLOWED_ACCENT_COLORS)[number];
+  source: GoalUserSuggestionSource;
+  status: GoalUserSuggestionStatus;
+  origin: Record<string, unknown>;
+  claimedLogId: string | null;
+  createdAt: string;
+};
+
+function toGoalUserSuggestionDto(
+  row: Record<string, unknown> | null | undefined,
+  fallbackGoalId: string,
+  fallbackUserId: string,
+): GoalUserSuggestionDto | null {
+  if (!row) return null;
+
+  const tierValue = typeof row.tier === "string" ? (row.tier as MilestoneTier) : "major";
+  const tier: MilestoneTier = ALLOWED_TIERS.includes(tierValue) ? tierValue : "major";
+  const accentValue =
+    typeof row.accent_color === "string"
+      ? (row.accent_color as (typeof ALLOWED_ACCENT_COLORS)[number])
+      : "emerald";
+  const accentColor = ALLOWED_ACCENT_COLORS.includes(accentValue)
+    ? accentValue
+    : "emerald";
+  const source: GoalUserSuggestionSource = row.source === "generated" ? "generated" : "user";
+  const status: GoalUserSuggestionStatus = row.status === "claimed" ? "claimed" : "active";
+  const createdAt =
+    typeof row.created_at === "string" ? new Date(row.created_at).toISOString() : new Date().toISOString();
+  const claimedLogId = typeof row.claimed_log_id === "string" ? row.claimed_log_id : null;
+
+  return {
+    id: typeof row.id === "string" ? row.id : String(row.id ?? ""),
+    goalId: typeof row.goal_id === "string" ? row.goal_id : fallbackGoalId,
+    userId: typeof row.user_id === "string" ? row.user_id : fallbackUserId,
+    title: typeof row.title === "string" ? row.title : "",
+    description: typeof row.description === "string" ? row.description : "",
+    tier,
+    points: typeof row.points === "number" ? row.points : Number(row.points) || 0,
+    accentColor,
+    source,
+    status,
+    origin: isRecord(row.origin) ? row.origin : {},
+    claimedLogId,
+    createdAt,
+  };
+}
+
 function computeScoreForTier(
   tier: MilestoneTier,
   multiplier: number | undefined,
@@ -322,7 +487,6 @@ function buildFallbackSuggestions(params: {
   count: number;
   excludeNames: Set<string>;
   lastRejectionReason?: string;
-  customPrompt?: string;
 }): SuggestedMilestoneDto[] {
   const {
     goalTitle,
@@ -333,7 +497,6 @@ function buildFallbackSuggestions(params: {
     count,
     excludeNames,
     lastRejectionReason,
-    customPrompt,
   } = params;
   const isAr = language === "ar";
   const primaryTask = taskDescriptions[0] || goalTitle;
@@ -444,24 +607,6 @@ function buildFallbackSuggestions(params: {
         },
       ];
 
-  if (customPrompt && customPrompt.trim()) {
-    const trimmed = customPrompt.trim();
-    pool.unshift({
-      name: isAr
-        ? (trimmed.length > 40 ? `${trimmed.slice(0, 38)}…` : trimmed)
-        : (trimmed.length > 40 ? `${trimmed.slice(0, 38)}…` : trimmed),
-      description: isAr
-        ? `إنجاز نوعي مخصص بناءً على طلبك: "${trimmed}" لتعزيز هدف "${goalTitle}" بمخرج تطبيقي واضح.`
-        : `Custom milestone based on your request: "${trimmed}" to advance "${goalTitle}".`,
-      shortDescription: isAr
-        ? `إنجاز مخصص وفق طلبك: ${trimmed.slice(0, 30)}`
-        : `Custom milestone: ${trimmed.slice(0, 30)}`,
-      tier: "major",
-      multiplier: 5,
-      accentColor: "emerald",
-    });
-  }
-
   const filtered = pool.filter((item) => !excludeNames.has(item.name.trim().toLowerCase()));
   const chosen = (filtered.length > 0 ? filtered : pool).slice(0, count);
 
@@ -480,10 +625,14 @@ async function handleSuggestMilestones(
   req: NextRequest,
   body: Record<string, unknown>,
 ) {
-  const goalId = trimString(body.goalId, 80);
-  if (!goalId) return badRequest("Missing or invalid goalId");
-
   const language = normalizeLanguage(body.language);
+  const goalId = trimString(body.goalId, 80);
+  if (!goalId) {
+    return badRequest(
+      localize(language, "معرّف الهدف مفقود أو غير صالح.", "Missing or invalid goalId"),
+    );
+  }
+
   const requestedCount = clamp(
     typeof body.count === "number" && Number.isFinite(body.count)
       ? Math.floor(body.count)
@@ -516,24 +665,61 @@ async function handleSuggestMilestones(
         .slice(0, 20)
     : [];
 
-  const customPrompt =
-    typeof body.customPrompt === "string"
-      ? body.customPrompt.slice(0, 500).trim()
-      : typeof body.userPrompt === "string"
-        ? body.userPrompt.slice(0, 500).trim()
-        : "";
+  const excludeSuggestionIds = Array.isArray(body.excludeSuggestionIds)
+    ? body.excludeSuggestionIds
+        .filter((item): item is string => typeof item === "string")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, 50)
+    : [];
 
   const auth = await requireUser(req);
   if (auth.error) return auth.error;
   const { supabase, user } = auth;
 
-  const [goalRes, tasksRes, logsRes] = await Promise.all([
-    supabase
-      .from("goals")
-      .select("id, title, ai_summary, target_points, current_points")
-      .eq("id", goalId)
-      .eq("user_id", user.id)
-      .maybeSingle(),
+  const { data: goal, error: goalError } = await supabase
+    .from("goals")
+    .select("id, title, ai_summary, target_points, current_points")
+    .eq("id", goalId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (goalError || !goal) {
+    return NextResponse.json(
+      {
+        error: localize(
+          language,
+          "الهدف غير موجود أو لا تملك صلاحية الوصول إليه.",
+          "Goal not found or access denied",
+        ),
+      },
+      { status: 404 },
+    );
+  }
+
+  const unlockStatus = await getGoalUnlockStatus(supabase, goalId, user.id);
+  if (unlockStatus.isLocked) {
+    return NextResponse.json(
+      {
+        error: "milestone_suggestions_locked",
+        message: localize(
+          language,
+          `اقترح الإنجازات مقفل حالياً. سجّل تقدمك في ${unlockStatus.requiredDays} أيام مختلفة وأجب عن سؤال التركيز اليومي في ${unlockStatus.requiredDays} أيام مختلفة لفتح هذه الميزة.`,
+          `Milestone suggestions are locked. Log progress on ${unlockStatus.requiredDays} distinct days and answer the daily focus question on ${unlockStatus.requiredDays} distinct days to unlock.`,
+        ),
+        unlockStatus,
+      },
+      { status: 403 },
+    );
+  }
+
+  const [
+    tasksRes,
+    recentLogsRes,
+    milestoneLogsRes,
+    focusAnswersRes,
+    savedSuggestionsRes,
+  ] = await Promise.all([
     supabase
       .from("sub_layers")
       .select("task_description, impact_weight, frequency, completion_criteria, task_type")
@@ -541,20 +727,35 @@ async function handleSuggestMilestones(
       .order("sort_order", { ascending: true }),
     supabase
       .from("daily_logs")
-      .select("breakdown")
+      .select("user_input, ai_score, ai_feedback, breakdown, created_at")
       .eq("goal_id", goalId)
+      .eq("user_id", user.id)
       .order("created_at", { ascending: false })
+      .limit(10),
+    supabase
+      .from("daily_logs")
+      .select("breakdown, user_input, ai_score, created_at")
+      .eq("goal_id", goalId)
+      .eq("user_id", user.id)
+      .not("breakdown->milestone", "is", null)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("daily_focus_answers")
+      .select("prompt_date, question, answer, answered_at")
+      .eq("goal_id", goalId)
+      .eq("user_id", user.id)
+      .not("answer", "is", null)
+      .not("answered_at", "is", null)
+      .order("prompt_date", { ascending: false })
       .limit(20),
+    supabase
+      .from("goal_user_suggestions")
+      .select("id, title, status")
+      .eq("goal_id", goalId)
+      .eq("user_id", user.id)
+      .eq("status", "active"),
   ]);
 
-  if (goalRes.error || !goalRes.data) {
-    return NextResponse.json(
-      { error: "Goal not found or access denied" },
-      { status: 404 },
-    );
-  }
-
-  const goal = goalRes.data;
   const tasks = tasksRes.data || [];
   const taskDescriptions = tasks
     .map((t) => {
@@ -574,20 +775,74 @@ async function handleSuggestMilestones(
   const targetPoints = Math.max(200, Number(goal.target_points) || 1500);
 
   const completedMilestoneNames: string[] = [];
-  for (const row of logsRes.data || []) {
+  const completedMilestonesContext: Array<{
+    name: string;
+    description: string;
+    tier: string;
+    score: number;
+    createdAt: string;
+  }> = [];
+
+  for (const row of milestoneLogsRes.data || []) {
     if (isRecord(row.breakdown) && isRecord(row.breakdown.milestone)) {
-      const mName = row.breakdown.milestone.name;
-      if (typeof mName === "string" && mName.trim()) {
-        completedMilestoneNames.push(mName.trim());
+      const m = row.breakdown.milestone;
+      const mName = typeof m.name === "string" ? m.name.trim() : "";
+      if (mName) {
+        completedMilestoneNames.push(mName);
+        completedMilestonesContext.push({
+          name: mName,
+          description:
+            typeof m.description === "string"
+              ? m.description.slice(0, 240)
+              : typeof row.user_input === "string"
+                ? row.user_input.slice(0, 240)
+                : "",
+          tier: typeof m.tier === "string" ? m.tier : "minor",
+          score: Number(row.ai_score) || 0,
+          createdAt: typeof row.created_at === "string" ? row.created_at : "",
+        });
       }
     }
   }
+
+  const recentLogsContext = (recentLogsRes.data || []).map((row) => ({
+    date: typeof row.created_at === "string" ? row.created_at.slice(0, 10) : "",
+    userInput:
+      typeof row.user_input === "string" ? row.user_input.slice(0, 300) : "",
+    score: Number(row.ai_score) || 0,
+    isMilestone: Boolean(
+      isRecord(row.breakdown) && isRecord(row.breakdown.milestone),
+    ),
+    feedback:
+      typeof row.ai_feedback === "string" ? row.ai_feedback.slice(0, 200) : "",
+  }));
+
+  const focusAnswersContext = (focusAnswersRes.data || []).map((row) => ({
+    date: typeof row.prompt_date === "string" ? row.prompt_date : "",
+    question:
+      typeof row.question === "string" ? row.question.slice(0, 200) : "",
+    answer: typeof row.answer === "string" ? row.answer.slice(0, 300) : "",
+  }));
+
+  const excludeIds = new Set(excludeSuggestionIds);
+  const savedRows = (savedSuggestionsRes.data as Array<{ id?: unknown; title?: unknown }> | null) || [];
+  const savedExclusionRows = excludeIds.size > 0
+    ? savedRows.filter((s) => excludeIds.has(String(s.id ?? "")))
+    : savedRows;
+  const savedExclusionNames = savedExclusionRows
+    .map((s) =>
+      typeof s.title === "string" && s.title.trim()
+        ? s.title.trim().toLowerCase()
+        : "",
+    )
+    .filter(Boolean);
 
   const excludeNames = new Set<string>(
     [
       ...completedMilestoneNames,
       ...currentNames,
       ...rejectedSuggestions.map((r) => r.name),
+      ...savedExclusionNames,
     ].map((s) => s.toLowerCase()),
   );
 
@@ -614,7 +869,6 @@ async function handleSuggestMilestones(
           count: requestedCount,
           excludeNames,
           lastRejectionReason: lastRejection?.reason,
-          customPrompt,
         }),
       });
     }
@@ -624,25 +878,19 @@ You are an expert Achievement & Milestone Designer for a goal-tracking app.
 Your job is to propose ${requestedCount} concrete, realistic, and motivating "Big Achievements" (Milestones) that the user can actually do and claim on their goal.
 
 CRITICAL RULES:
-1. CONSISTENCY WITH GOAL & TASKS:
-   - Every suggested milestone MUST be directly derived from the user's Goal Title, AI Summary, and Regular Tasks.
+1. CONSISTENCY WITH GOAL, RECENT LOGS & FOCUS ANSWERS:
+   - Every suggested milestone MUST be directly derived from the user's Goal Title, AI Summary, Regular Tasks, Recent Daily Logs, and Daily Focus Answers.
+   - Use the user's recent daily logs and daily focus answers to understand their current momentum, bottlenecks, preferences, and real-world level right now.
    - A milestone is a special achievement worth 3x to 8x a normal daily task (e.g., a focused sprint, a tangible mini-project, a practical test, or a deep synthesis session), NOT something impossible or unrelated.
-${
-  customPrompt
-    ? `2. USER TARGET DIRECTION & CUSTOM PROPOSAL REQUEST (TOP PRIORITY):
-   - The user explicitly requested milestones targeting this specific focus/type: "${customPrompt}".
-   - You MUST design the proposed milestones around this specific theme and direction so they can actually achieve them rather than spending credits on unwanted proposals!`
-    : ""
-}
-${customPrompt ? "3" : "2"}. RESPECT REJECTION REASONS (MOST IMPORTANT):
+2. RESPECT REJECTION REASONS (MOST IMPORTANT):
    - If the user rejected previous suggestions and gave a reason (e.g. "too hard right now", "takes too much time", "not aligned with my current level", "already did this"), you MUST adapt immediately!
    - If they said a milestone was too big/hard, propose smaller, more approachable, well-scoped milestones ('minor' tier, 3x-4x effort) that feel immediately doable.
-   - NEVER repeat any milestone from COMPLETED_MILESTONES, CURRENTLY_SHOWN_MILESTONES, or REJECTED_MILESTONES.
-${customPrompt ? "4" : "3"}. TIERS & MULTIPLIERS:
+   - NEVER repeat or closely duplicate any milestone from COMPLETED_MILESTONES, CURRENTLY_SHOWN_MILESTONES, or REJECTED_MILESTONES.
+3. TIERS & MULTIPLIERS:
    - "minor": 3x-4x daily effort (approachable big win)
    - "major": 5x-7x daily effort (significant milestone)
    - "legendary": 8x-10x daily effort (major phase breakthrough)
-${customPrompt ? "5" : "4"}. LANGUAGE:
+4. LANGUAGE:
    - Respond entirely in ${language === "ar" ? "clear, natural Arabic" : "English"}.
 
 OUTPUT JSON ONLY:
@@ -664,16 +912,18 @@ OUTPUT JSON ONLY:
 GOAL TITLE: ${goal.title}
 GOAL SUMMARY: ${goal.ai_summary || ""}
 CURRENT PROGRESS: ${goal.current_points || 0} / ${targetPoints} points
-${
-  customPrompt
-    ? `\nUSER SPECIFIC FOCUS / CUSTOM PROPOSAL REQUEST:\n"${customPrompt}"\n(CRITICAL: Tailor the suggestions specifically to what the user wants to accomplish!)\n`
-    : ""
-}
+
 REGULAR TASKS:
 ${JSON.stringify(taskDescriptions.slice(0, 25), null, 2)}
 
-COMPLETED MILESTONES (DO NOT REPEAT):
-${JSON.stringify(completedMilestoneNames, null, 2)}
+RECENT DAILY LOGS (LAST 10):
+${JSON.stringify(recentLogsContext, null, 2)}
+
+DAILY FOCUS ANSWERS:
+${JSON.stringify(focusAnswersContext, null, 2)}
+
+ALL PREVIOUSLY COMPLETED MILESTONES (DO NOT REPEAT):
+${JSON.stringify(completedMilestonesContext, null, 2)}
 
 CURRENTLY SHOWN MILESTONES (DO NOT REPEAT):
 ${JSON.stringify(currentNames, null, 2)}
@@ -757,7 +1007,6 @@ ${JSON.stringify(rejectedSuggestions, null, 2)}
         count: requestedCount,
         excludeNames,
         lastRejectionReason: lastRejection?.reason,
-        customPrompt,
       }),
     });
   }
@@ -767,28 +1016,40 @@ async function handleClaimSuggestedMilestone(
   req: NextRequest,
   body: Record<string, unknown>,
 ) {
+  const language = normalizeLanguage(body.language);
   const goalId = trimString(body.goalId, 80);
-  if (!goalId) return badRequest("Missing or invalid goalId");
+  if (!goalId) {
+    return badRequest(
+      localize(language, "معرّف الهدف مفقود أو غير صالح.", "Missing or invalid goalId"),
+    );
+  }
 
-  const milestoneName = trimString(body.name, MAX_MILESTONE_NAME_LENGTH);
-  if (!milestoneName) return badRequest("Missing or invalid milestone name");
+  let milestoneName = trimString(body.name, MAX_MILESTONE_NAME_LENGTH);
+  if (!milestoneName) {
+    return badRequest(
+      localize(language, "اسم الإنجاز مفقود أو غير صالح.", "Missing or invalid milestone name"),
+    );
+  }
 
   const userNote = trimString(body.userNote, 2000);
+  const noteLabel = localize(language, "ملاحظة الإنجاز:", "Completion note:");
   const rawDesc = trimString(body.description, MAX_USER_INPUT_LENGTH) || milestoneName;
-  const description = userNote ? `${rawDesc}\n\nملاحظة الإنجاز: ${userNote}` : rawDesc;
-  const shortDescription =
+  let description = userNote ? `${rawDesc}\n\n${noteLabel} ${userNote}` : rawDesc;
+  let shortDescription =
     trimString(body.shortDescription, 240) ||
-    (description.length > 120 ? `${description.slice(0, 120)}…` : description);
+    (rawDesc.length > 120 ? `${rawDesc.slice(0, 120)}…` : rawDesc);
 
-  const tier: MilestoneTier = ALLOWED_TIERS.includes(body.tier as MilestoneTier)
+  let tier: MilestoneTier = ALLOWED_TIERS.includes(body.tier as MilestoneTier)
     ? (body.tier as MilestoneTier)
     : "minor";
-  const accentColor = ALLOWED_ACCENT_COLORS.includes(
+  let accentColor = ALLOWED_ACCENT_COLORS.includes(
     body.accentColor as (typeof ALLOWED_ACCENT_COLORS)[number],
   )
     ? (body.accentColor as (typeof ALLOWED_ACCENT_COLORS)[number])
     : "emerald";
-  const language = normalizeLanguage(body.language);
+  const source: "user" | "generated" = body.source === "user" ? "user" : "generated";
+  const suggestionId =
+    typeof body.suggestionId === "string" ? body.suggestionId.trim() : "";
 
   const auth = await requireUser(req);
   if (auth.error) return auth.error;
@@ -809,8 +1070,35 @@ async function handleClaimSuggestedMilestone(
 
   if (goalRes.error || !goalRes.data) {
     return NextResponse.json(
-      { error: "Goal not found or access denied" },
+      {
+        error: localize(
+          language,
+          "الهدف غير موجود أو لا تملك صلاحية الوصول إليه.",
+          "Goal not found or access denied",
+        ),
+      },
       { status: 404 },
+    );
+  }
+
+  let resolvedUserSuggestion: GoalUserSuggestionDto | null = null;
+
+  if (source === "user" && suggestionId) {
+    const { data: savedSuggestionRes, error: savedSuggestionError } = await supabase
+      .from("goal_user_suggestions")
+      .select(
+        "id, goal_id, user_id, title, description, tier, points, accent_color, source, status, origin, claimed_log_id, created_at, updated_at",
+      )
+      .eq("id", suggestionId)
+      .eq("goal_id", goalId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (savedSuggestionError) throw savedSuggestionError;
+    resolvedUserSuggestion = toGoalUserSuggestionDto(
+      (savedSuggestionRes as Record<string, unknown> | null) ?? null,
+      goalId,
+      user.id,
     );
   }
 
@@ -833,10 +1121,34 @@ async function handleClaimSuggestedMilestone(
     targetPoints,
   );
   const requestedPoints = Number(body.points);
-  const finalScore =
-    Number.isFinite(requestedPoints) && requestedPoints > 0
-      ? clamp(Math.floor(requestedPoints), 10, maxAllowedScore)
-      : defaultScore;
+  let finalScore: number;
+
+  if (resolvedUserSuggestion) {
+    finalScore =
+      resolvedUserSuggestion.points > 0
+        ? clamp(Math.floor(resolvedUserSuggestion.points), 1, maxAllowedScore)
+        : defaultScore;
+  } else {
+    finalScore =
+      Number.isFinite(requestedPoints) && requestedPoints > 0
+        ? clamp(Math.floor(requestedPoints), 1, maxAllowedScore)
+        : defaultScore;
+  }
+
+  if (resolvedUserSuggestion) {
+    milestoneName = resolvedUserSuggestion.title;
+    const savedBaseDescription =
+      resolvedUserSuggestion.description || resolvedUserSuggestion.title;
+    description = userNote
+      ? `${savedBaseDescription}\n\n${noteLabel} ${userNote}`
+      : savedBaseDescription;
+    shortDescription =
+      savedBaseDescription.length > 120
+        ? `${savedBaseDescription.slice(0, 120)}…`
+        : savedBaseDescription;
+    tier = resolvedUserSuggestion.tier;
+    accentColor = resolvedUserSuggestion.accentColor;
+  }
 
   const tasksDescriptions = tasks
     .map((t) => (typeof t.task_description === "string" ? t.task_description.trim() : ""))
@@ -855,10 +1167,11 @@ async function handleClaimSuggestedMilestone(
     aspectRatio: "4:3",
   });
 
-  const coachingMessage =
-    language === "ar"
-      ? `تم توثيق إنجازك المقترح "${milestoneName}" وإضافة النقاط لهدفك مباشرة!`
-      : `Suggested milestone "${milestoneName}" completed and points added to your goal!`;
+  const coachingMessage = localize(
+    language,
+    `تم توثيق إنجازك المقترح "${milestoneName}" وإضافة النقاط لهدفك مباشرة!`,
+    `Suggested milestone "${milestoneName}" completed and points added to your goal!`,
+  );
 
   const breakdownPayload = {
     version: 2,
@@ -902,7 +1215,8 @@ async function handleClaimSuggestedMilestone(
           error: "milestone_write_failed",
           message: getRpcClientMessage(
             recordError,
-            "Failed to save milestone.",
+            localize(language, "تعذر حفظ الإنجاز.", "Failed to save milestone."),
+            language,
           ),
         },
         { status },
@@ -941,6 +1255,25 @@ async function handleClaimSuggestedMilestone(
     }
   }
 
+  const resolvedSuggestionId =
+    resolvedUserSuggestion?.id ??
+    (typeof body.suggestionId === "string" ? body.suggestionId : "") ??
+    null;
+
+  if (resolvedUserSuggestion) {
+    const { error: claimSuggestionError } = await supabase
+      .from("goal_user_suggestions")
+      .update({
+        status: "claimed",
+        claimed_log_id: logId,
+      })
+      .eq("id", resolvedUserSuggestion.id);
+
+    if (claimSuggestionError) {
+      console.warn("Failed to mark saved suggestion as claimed:", claimSuggestionError);
+    }
+  }
+
   return NextResponse.json({
     status: "ok",
     tier,
@@ -949,17 +1282,315 @@ async function handleClaimSuggestedMilestone(
     message: coachingMessage,
     logId,
     imagePrompt,
+    suggestionId: resolvedSuggestionId,
   });
 }
 
+export async function GET(req: NextRequest) {
+  const { searchParams } = new URL(req.url);
+  const language = normalizeLanguage(searchParams.get("language"));
+
+  try {
+    const goalId = searchParams.get("goalId")?.trim() || "";
+    if (!goalId) {
+      return badRequest(
+        localize(language, "معرّف الهدف مفقود أو غير صالح.", "Missing or invalid goalId"),
+      );
+    }
+
+    const auth = await requireUser(req);
+    if (auth.error) return auth.error;
+    const { supabase, user } = auth;
+
+    const { data: goal, error: goalError } = await supabase
+      .from("goals")
+      .select("id")
+      .eq("id", goalId)
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (goalError || !goal) {
+      return NextResponse.json(
+        {
+          error: localize(
+            language,
+            "الهدف غير موجود أو لا تملك صلاحية الوصول إليه.",
+            "Goal not found or access denied",
+          ),
+        },
+        { status: 404 },
+      );
+    }
+
+    const [suggestionsRes, unlockStatus] = await Promise.all([
+      supabase
+        .from("goal_user_suggestions")
+        .select(
+          "id, goal_id, user_id, title, description, tier, points, accent_color, source, status, origin, claimed_log_id, created_at, updated_at",
+        )
+        .eq("goal_id", goalId)
+        .eq("user_id", user.id)
+        .eq("status", "active")
+        .order("created_at", { ascending: true }),
+      getGoalUnlockStatus(supabase, goalId, user.id),
+    ]);
+
+    if (suggestionsRes.error) throw suggestionsRes.error;
+
+    const userSuggestions = (
+      (suggestionsRes.data as Array<Record<string, unknown>> | null) || []
+    )
+      .map((row) => toGoalUserSuggestionDto(row, goalId, user.id))
+      .filter((suggestion): suggestion is GoalUserSuggestionDto => suggestion !== null);
+
+    return NextResponse.json({
+      status: "ok",
+      userSuggestions,
+      unlockStatus,
+    });
+  } catch (error: unknown) {
+    console.error("Milestone API GET error:", error);
+    return NextResponse.json(
+      {
+        error: localize(language, "خطأ داخلي في الخادم.", "Internal server error"),
+        message: getErrorMessage(
+          error,
+          localize(language, "خطأ داخلي في الخادم.", "Internal server error"),
+        ),
+      },
+      { status: 500 },
+    );
+  }
+}
+
+async function handleSaveUserSuggestion(
+  req: NextRequest,
+  body: Record<string, unknown>,
+) {
+  const language = normalizeLanguage(body.language);
+  const goalId = trimString(body.goalId, 80);
+  if (!goalId) {
+    return badRequest(
+      localize(language, "معرّف الهدف مفقود أو غير صالح.", "Missing or invalid goalId"),
+    );
+  }
+
+  const title = trimString(body.title, MAX_MILESTONE_NAME_LENGTH);
+  if (!title) {
+    return badRequest(
+      localize(language, "عنوان الإنجاز مفقود أو غير صالح.", "Missing or invalid title"),
+    );
+  }
+
+  const description =
+    typeof body.description === "string"
+      ? body.description.trim().slice(0, MAX_USER_SUGGESTION_DESCRIPTION_LENGTH)
+      : "";
+  const tier: MilestoneTier = ALLOWED_TIERS.includes(body.tier as MilestoneTier)
+    ? (body.tier as MilestoneTier)
+    : "major";
+  const accentColor = ALLOWED_ACCENT_COLORS.includes(
+    body.accentColor as (typeof ALLOWED_ACCENT_COLORS)[number],
+  )
+    ? (body.accentColor as (typeof ALLOWED_ACCENT_COLORS)[number])
+    : "emerald";
+  const parsedPoints = parsePositiveNumber(body.points, MAX_TARGET_POINTS, 0);
+  const origin = isRecord(body.origin) ? body.origin : {};
+
+  const auth = await requireUser(req);
+  if (auth.error) return auth.error;
+  const { supabase, user } = auth;
+
+  const [goalRes, tasksRes] = await Promise.all([
+    supabase
+      .from("goals")
+      .select("id, target_points")
+      .eq("id", goalId)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("sub_layers")
+      .select("impact_weight")
+      .eq("goal_id", goalId),
+  ]);
+
+  if (goalRes.error || !goalRes.data) {
+    return NextResponse.json(
+      {
+        error: localize(
+          language,
+          "الهدف غير موجود أو لا تملك صلاحية الوصول إليه.",
+          "Goal not found or access denied",
+        ),
+      },
+      { status: 404 },
+    );
+  }
+
+  const tasks = tasksRes.data || [];
+  const dailyCap = Math.max(
+    15,
+    tasks.reduce((sum, t) => sum + (Number(t.impact_weight) || 0), 0) || 30,
+  );
+  const targetPoints = Math.max(200, Number(goalRes.data.target_points) || 1500);
+  const tierPolicy = getTierScorePolicy(tier);
+  const defaultScore = computeScoreForTier(
+    tier,
+    tierPolicy.fallbackMultiplier,
+    dailyCap,
+    targetPoints,
+  );
+  const points =
+    parsedPoints !== null && Math.floor(parsedPoints) >= 1
+      ? Math.floor(parsedPoints)
+      : defaultScore;
+
+  // Idempotent: return the existing active suggestion when the same user saved
+  // the same title before (e.g. re-saving an AI suggestion they already liked).
+  const { data: existingRows, error: existingError } = await supabase
+    .from("goal_user_suggestions")
+    .select(
+      "id, goal_id, user_id, title, description, tier, points, accent_color, source, status, origin, claimed_log_id, created_at, updated_at",
+    )
+    .eq("goal_id", goalId)
+    .eq("user_id", user.id)
+    .eq("status", "active");
+
+  if (existingError) throw existingError;
+
+  const normalizedTitle = title.trim();
+  const existingMatch = (
+    (existingRows as Array<Record<string, unknown>> | null) || []
+  ).find(
+    (row) =>
+      typeof row.title === "string" &&
+      row.title.trim().toLowerCase() === normalizedTitle.toLowerCase(),
+  );
+
+  if (existingMatch) {
+    const existingDto = toGoalUserSuggestionDto(existingMatch, goalId, user.id);
+    if (existingDto) {
+      return NextResponse.json({ status: "ok", suggestion: existingDto });
+    }
+  }
+
+  const { data: inserted, error: insertError } = await supabase
+    .from("goal_user_suggestions")
+    .insert({
+      goal_id: goalId,
+      user_id: user.id,
+      title: normalizedTitle,
+      description: description || null,
+      tier,
+      points,
+      accent_color: accentColor,
+      source: "user",
+      status: "active",
+      origin,
+    })
+    .select(
+      "id, goal_id, user_id, title, description, tier, points, accent_color, source, status, origin, claimed_log_id, created_at, updated_at",
+    )
+    .single();
+
+  if (insertError) throw insertError;
+
+  const savedDto = toGoalUserSuggestionDto(
+    Array.isArray(inserted) ? inserted[0] : inserted,
+    goalId,
+    user.id,
+  );
+
+  return NextResponse.json({ status: "ok", suggestion: savedDto });
+}
+
+async function handleDeleteUserSuggestion(
+  req: NextRequest,
+  body: Record<string, unknown>,
+) {
+  const language = normalizeLanguage(body.language);
+  const goalId = trimString(body.goalId, 80);
+  if (!goalId) {
+    return badRequest(
+      localize(language, "معرّف الهدف مفقود أو غير صالح.", "Missing or invalid goalId"),
+    );
+  }
+
+  const suggestionId = trimString(body.suggestionId, 80);
+  if (!suggestionId) {
+    return badRequest(
+      localize(language, "معرّف الاقتراح مفقود أو غير صالح.", "Missing or invalid suggestionId"),
+    );
+  }
+
+  const auth = await requireUser(req);
+  if (auth.error) return auth.error;
+  const { supabase, user } = auth;
+
+  const { data: suggestion, error: fetchError } = await supabase
+    .from("goal_user_suggestions")
+    .select("id, status")
+    .eq("id", suggestionId)
+    .eq("goal_id", goalId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (fetchError) throw fetchError;
+
+  if (!suggestion) {
+    return NextResponse.json(
+      {
+        error: localize(language, "الاقتراح غير موجود.", "Suggestion not found"),
+      },
+      { status: 404 },
+    );
+  }
+
+  if (suggestion.status === "claimed") {
+    return NextResponse.json(
+      {
+        error: "suggestion_claimed",
+        message: localize(
+          language,
+          "لا يمكن حذف اقتراح تم تحقيقه بالفعل.",
+          "Cannot delete an already claimed suggestion.",
+        ),
+      },
+      { status: 400 },
+    );
+  }
+
+  const { error: deleteError } = await supabase
+    .from("goal_user_suggestions")
+    .delete()
+    .eq("id", suggestionId)
+    .eq("goal_id", goalId)
+    .eq("user_id", user.id);
+
+  if (deleteError) throw deleteError;
+
+  return NextResponse.json({ status: "ok", deleted: true });
+}
+
 export async function POST(req: NextRequest) {
+  let language: Language = "ar";
   try {
     const rawBody = await req.json();
+    if (isRecord(rawBody)) {
+      language = normalizeLanguage(rawBody.language);
+    }
+
     if (isRecord(rawBody) && rawBody.action === "suggest") {
       return await handleSuggestMilestones(req, rawBody);
     }
     if (isRecord(rawBody) && rawBody.action === "claim_suggested") {
       return await handleClaimSuggestedMilestone(req, rawBody);
+    }
+    if (isRecord(rawBody) && rawBody.action === "save_user_suggestion") {
+      return await handleSaveUserSuggestion(req, rawBody);
+    }
+    if (isRecord(rawBody) && rawBody.action === "delete_user_suggestion") {
+      return await handleDeleteUserSuggestion(req, rawBody);
     }
 
     const parsedPayload = validateCreatePayload(rawBody);
@@ -974,8 +1605,8 @@ export async function POST(req: NextRequest) {
       aspectRatio,
       tasksDescriptions,
       goalContext,
-      language,
     } = parsedPayload.value;
+    language = parsedPayload.value.language;
 
     const auth = await requireUser(req);
     if (auth.error) {
@@ -993,7 +1624,13 @@ export async function POST(req: NextRequest) {
 
     if (goalError || !goal) {
       return NextResponse.json(
-        { error: "Goal not found or access denied" },
+        {
+          error: localize(
+            language,
+            "الهدف غير موجود أو لا تملك صلاحية الوصول إليه.",
+            "Goal not found or access denied",
+          ),
+        },
         { status: 404 },
       );
     }
@@ -1047,7 +1684,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error: "invalid_milestone_score",
-          message: "Calculated milestone score must be greater than zero.",
+          message: localize(
+            language,
+            "يجب أن تكون نقاط الإنجاز المحسوبة أكبر من صفر.",
+            "Calculated milestone score must be greater than zero.",
+          ),
         },
         { status: 400 },
       );
@@ -1118,7 +1759,8 @@ export async function POST(req: NextRequest) {
             error: "milestone_write_failed",
             message: getRpcClientMessage(
               recordError,
-              "Failed to save milestone.",
+              localize(language, "تعذر حفظ الإنجاز.", "Failed to save milestone."),
+              language,
             ),
           },
           { status },
@@ -1181,15 +1823,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error: "quota_exceeded",
-          message: "Daily usage limit exceeded.",
+          message: localize(
+            language,
+            "تم تجاوز حد الاستخدام اليومي.",
+            "Daily usage limit exceeded.",
+          ),
         },
         { status: 429 },
       );
     }
     return NextResponse.json(
       {
-        error: "Internal server error",
-        message: getErrorMessage(error, "Internal server error"),
+        error: localize(language, "خطأ داخلي في الخادم.", "Internal server error"),
+        message: getErrorMessage(
+          error,
+          localize(language, "خطأ داخلي في الخادم.", "Internal server error"),
+        ),
       },
       { status: 500 },
     );
@@ -1197,7 +1846,12 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  let language: Language = "ar";
   try {
+    const rawBody = await req.json();
+    if (isRecord(rawBody)) {
+      language = normalizeLanguage(rawBody.language);
+    }
     const {
       logId,
       goalId,
@@ -1207,23 +1861,31 @@ export async function PATCH(req: NextRequest) {
       accentColor,
       imagePrompt,
       imageStylePreference,
-    } =
-      await req.json();
+    } = rawBody;
 
     if (!logId || !goalId) {
       return NextResponse.json(
-        { error: "Missing required fields" },
+        {
+          error: localize(
+            language,
+            "بعض الحقول المطلوبة مفقودة.",
+            "Missing required fields",
+          ),
+        },
         { status: 400 },
       );
     }
 
     if (tier && !ALLOWED_TIERS.includes(tier)) {
-      return NextResponse.json({ error: "Invalid tier" }, { status: 400 });
+      return NextResponse.json(
+        { error: localize(language, "مستوى الإنجاز غير صالح.", "Invalid tier") },
+        { status: 400 },
+      );
     }
 
     if (accentColor && !ALLOWED_ACCENT_COLORS.includes(accentColor)) {
       return NextResponse.json(
-        { error: "Invalid accentColor" },
+        { error: localize(language, "اللون المميز غير صالح.", "Invalid accentColor") },
         { status: 400 },
       );
     }
@@ -1233,7 +1895,7 @@ export async function PATCH(req: NextRequest) {
       (typeof imagePrompt !== "string" || imagePrompt.length > 6_000)
     ) {
       return NextResponse.json(
-        { error: "Invalid imagePrompt" },
+        { error: localize(language, "وصف الصورة غير صالح.", "Invalid imagePrompt") },
         { status: 400 },
       );
     }
@@ -1244,7 +1906,13 @@ export async function PATCH(req: NextRequest) {
         imageStylePreference.length > 64)
     ) {
       return NextResponse.json(
-        { error: "Invalid imageStylePreference" },
+        {
+          error: localize(
+            language,
+            "نمط الصورة المفضل غير صالح.",
+            "Invalid imageStylePreference",
+          ),
+        },
         { status: 400 },
       );
     }
@@ -1264,7 +1932,13 @@ export async function PATCH(req: NextRequest) {
 
     if (goalError || !goal) {
       return NextResponse.json(
-        { error: "Goal not found or access denied" },
+        {
+          error: localize(
+            language,
+            "الهدف غير موجود أو لا تملك صلاحية الوصول إليه.",
+            "Goal not found or access denied",
+          ),
+        },
         { status: 404 },
       );
     }
@@ -1277,13 +1951,16 @@ export async function PATCH(req: NextRequest) {
       .maybeSingle();
 
     if (fetchError || !log) {
-      return NextResponse.json({ error: "Log not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: localize(language, "السجل غير موجود.", "Log not found") },
+        { status: 404 },
+      );
     }
 
     const breakdown = isRecord(log.breakdown) ? { ...log.breakdown } : {};
     if (!isRecord(breakdown.milestone)) {
       return NextResponse.json(
-        { error: "Log is not a milestone" },
+        { error: localize(language, "هذا السجل ليس إنجازاً.", "Log is not a milestone") },
         { status: 400 },
       );
     }
@@ -1321,8 +1998,11 @@ export async function PATCH(req: NextRequest) {
     console.error("Milestone API PATCH error:", error);
     return NextResponse.json(
       {
-        error: "Internal server error",
-        message: getErrorMessage(error, "Internal server error"),
+        error: localize(language, "خطأ داخلي في الخادم.", "Internal server error"),
+        message: getErrorMessage(
+          error,
+          localize(language, "خطأ داخلي في الخادم.", "Internal server error"),
+        ),
       },
       { status: 500 },
     );
@@ -1330,12 +2010,23 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  let language: Language = "ar";
   try {
-    const { logId, goalId } = await req.json();
+    const rawBody = await req.json();
+    if (isRecord(rawBody)) {
+      language = normalizeLanguage(rawBody.language);
+    }
+    const { logId, goalId } = rawBody;
 
     if (!logId || !goalId) {
       return NextResponse.json(
-        { error: "Missing required fields" },
+        {
+          error: localize(
+            language,
+            "بعض الحقول المطلوبة مفقودة.",
+            "Missing required fields",
+          ),
+        },
         { status: 400 },
       );
     }
@@ -1356,7 +2047,13 @@ export async function DELETE(req: NextRequest) {
 
     if (goalError || !goal) {
       return NextResponse.json(
-        { error: "Goal not found or access denied" },
+        {
+          error: localize(
+            language,
+            "الهدف غير موجود أو لا تملك صلاحية الوصول إليه.",
+            "Goal not found or access denied",
+          ),
+        },
         { status: 404 },
       );
     }
@@ -1370,14 +2067,17 @@ export async function DELETE(req: NextRequest) {
       .maybeSingle();
 
     if (fetchError || !log) {
-      return NextResponse.json({ error: "Log not found" }, { status: 404 });
+      return NextResponse.json(
+        { error: localize(language, "السجل غير موجود.", "Log not found") },
+        { status: 404 },
+      );
     }
 
     const breakdown = isRecord(log.breakdown) ? log.breakdown : {};
 
     if (!isRecord(breakdown.milestone)) {
       return NextResponse.json(
-        { error: "Log is not a milestone" },
+        { error: localize(language, "هذا السجل ليس إنجازاً.", "Log is not a milestone") },
         { status: 400 },
       );
     }
@@ -1401,7 +2101,8 @@ export async function DELETE(req: NextRequest) {
             error: "milestone_delete_failed",
             message: getRpcClientMessage(
               deleteError,
-              "Failed to delete milestone.",
+              localize(language, "تعذر حذف الإنجاز.", "Failed to delete milestone."),
+              language,
             ),
           },
           { status },
@@ -1448,8 +2149,11 @@ export async function DELETE(req: NextRequest) {
     console.error("Milestone API DELETE error:", error);
     return NextResponse.json(
       {
-        error: "Internal server error",
-        message: getErrorMessage(error, "Internal server error"),
+        error: localize(language, "خطأ داخلي في الخادم.", "Internal server error"),
+        message: getErrorMessage(
+          error,
+          localize(language, "خطأ داخلي في الخادم.", "Internal server error"),
+        ),
       },
       { status: 500 },
     );

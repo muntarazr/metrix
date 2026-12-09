@@ -1,3 +1,4 @@
+import { NextResponse, type NextRequest } from 'next/server';
 import type { User } from '@supabase/supabase-js';
 
 export type ChallengeRpcCode =
@@ -40,6 +41,36 @@ const RPC_MESSAGE_MAP: Record<ChallengeRpcCode, string> = {
   unknown_error: 'Unable to process challenge request.',
 };
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isValidUuid(value: unknown): value is string {
+  return typeof value === 'string' && UUID_REGEX.test(value);
+}
+
+export async function parseJsonBody<T = Record<string, unknown>>(
+  req: NextRequest
+): Promise<{ data: T | null; errorResponse: NextResponse | null }> {
+  try {
+    const parsed: unknown = await req.json();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return {
+        data: null,
+        errorResponse: NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400 }),
+      };
+    }
+
+    return {
+      data: parsed as T,
+      errorResponse: null,
+    };
+  } catch {
+    return {
+      data: null,
+      errorResponse: NextResponse.json({ error: 'Invalid JSON request body' }, { status: 400 }),
+    };
+  }
+}
+
 export function parseChallengeRpcError(message?: string | null) {
   const normalized = (message || '').toLowerCase();
 
@@ -69,9 +100,8 @@ export function getChallengeProfileSnapshot(user: User) {
     user.email?.split('@')[0] ||
     'User';
 
-  const avatarUrl = typeof user.user_metadata?.avatar_url === 'string'
-    ? user.user_metadata.avatar_url
-    : null;
+  const avatarUrl =
+    typeof user.user_metadata?.avatar_url === 'string' ? user.user_metadata.avatar_url : null;
 
   return { displayName, avatarUrl };
 }

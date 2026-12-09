@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { requireUser } from '@/lib/api-auth';
-import { getErrorMessage } from '../shared';
+import { getErrorMessage, isValidUuid, parseJsonBody } from '../shared';
 
 interface ScoreSlice {
   today: number;
@@ -21,6 +21,9 @@ interface ParticipantRow {
   left_at: string | null;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_LOCAL_MIDNIGHT_DRIFT_MS = 36 * 60 * 60 * 1000;
+
 const ZERO_SCORE: ScoreSlice = {
   today: 0,
   last7Days: 0,
@@ -35,6 +38,34 @@ function maxIso(a: string, b: string) {
   return new Date(a).getTime() >= new Date(b).getTime() ? a : b;
 }
 
+function parseValidLocalMidnight(localMidnightUtc: unknown, anchorDate: Date): Date | null {
+  if (typeof localMidnightUtc !== 'string' || !localMidnightUtc.trim()) {
+    return null;
+  }
+
+  const parsed = new Date(localMidnightUtc);
+  const parsedMs = parsed.getTime();
+  if (!Number.isFinite(parsedMs)) {
+    return null;
+  }
+
+  if (Math.abs(parsedMs - anchorDate.getTime()) > MAX_LOCAL_MIDNIGHT_DRIFT_MS) {
+    return null;
+  }
+
+  return parsed;
+}
+
+function resolveDayStart(referenceDate: Date, validLocalMidnight: Date | null): Date {
+  if (!validLocalMidnight) {
+    return startOfUtcDay(referenceDate);
+  }
+
+  const localMidnightMs = validLocalMidnight.getTime();
+  const daysDiff = Math.floor((referenceDate.getTime() - localMidnightMs) / DAY_MS);
+  return new Date(localMidnightMs + daysDiff * DAY_MS);
+}
+
 async function sumGoalPoints(
   supabase: SupabaseClient,
   goalId: string,
@@ -44,7 +75,10 @@ async function sumGoalPoints(
 ) {
   const fromTs = new Date(fromIso).getTime();
   const toTs = new Date(toIso).getTime();
-  if (!Number.isFinite(fromTs) || !Number.isFinite(toTs) || fromTs >= toTs) {
+  if (!Number.isFinite(fromTs) || !Number.isFinite(toTs)) {
+    return 0;
+  }
+  if (endInclusive ? fromTs > toTs : fromTs >= toTs) {
     return 0;
   }
 
@@ -68,28 +102,53 @@ async function sumGoalPoints(
 async function buildParticipantScore(params: {
   supabase: SupabaseClient;
   participant: ParticipantRow;
+  matchStartedAt: string;
+  nowIso: string;
   referenceDate: Date;
   challengeEndedAt: string | null;
-  localMidnightUtc?: string | null;
+  validLocalMidnight: Date | null;
 }) {
-  const { supabase, participant, referenceDate, challengeEndedAt, localMidnightUtc } = params;
+  const {
+    supabase,
+    participant,
+    matchStartedAt,
+    nowIso,
+    referenceDate,
+    challengeEndedAt,
+    validLocalMidnight,
+  } = params;
 
-  // For active challenges, use the client's local midnight so "today" matches the user's timezone.
-  // For ended challenges, use the UTC end date as the reference.
-  const todayStart =
-    !challengeEndedAt && localMidnightUtc && !isNaN(new Date(localMidnightUtc).getTime())
-      ? new Date(localMidnightUtc)
-      : startOfUtcDay(referenceDate);
-  const tomorrowStart = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
-  const last7Start = new Date(todayStart.getTime() - 6 * 24 * 60 * 60 * 1000);
+  const todayStart = resolveDayStart(referenceDate, validLocalMidnight);
+  const tomorrowStart = new Date(todayStart.getTime() + DAY_MS);
+  const last7Start = new Date(todayStart.getTime() - 6 * DAY_MS);
 
-  const joinedAt = participant.joined_at;
-  const totalEnd = challengeEndedAt || new Date().toISOString();
+  let periodUpperIso = tomorrowStart.toISOString();
+  let periodEndInclusive = false;
+
+  if (challengeEndedAt && new Date(challengeEndedAt).getTime() <= tomorrowStart.getTime()) {
+    periodUpperIso = challengeEndedAt;
+    periodEndInclusive = true;
+  }
+
+  const effectiveStart = maxIso(participant.joined_at, matchStartedAt);
+  const totalEnd = challengeEndedAt || nowIso;
 
   const [today, last7Days, total] = await Promise.all([
-    sumGoalPoints(supabase, participant.goal_id, maxIso(joinedAt, todayStart.toISOString()), tomorrowStart.toISOString()),
-    sumGoalPoints(supabase, participant.goal_id, maxIso(joinedAt, last7Start.toISOString()), tomorrowStart.toISOString()),
-    sumGoalPoints(supabase, participant.goal_id, joinedAt, totalEnd, Boolean(challengeEndedAt)),
+    sumGoalPoints(
+      supabase,
+      participant.goal_id,
+      maxIso(effectiveStart, todayStart.toISOString()),
+      periodUpperIso,
+      periodEndInclusive
+    ),
+    sumGoalPoints(
+      supabase,
+      participant.goal_id,
+      maxIso(effectiveStart, last7Start.toISOString()),
+      periodUpperIso,
+      periodEndInclusive
+    ),
+    sumGoalPoints(supabase, participant.goal_id, effectiveStart, totalEnd, Boolean(challengeEndedAt)),
   ]);
 
   return {
@@ -104,8 +163,8 @@ async function getRecentEvents(
   goalId: string,
   actor: 'me' | 'opponent',
   options?: {
-    joinedAt?: string | null;
-    challengeEndedAt?: string | null;
+    startAt?: string | null;
+    endAt?: string | null;
   }
 ) {
   let query = supabase
@@ -115,13 +174,11 @@ async function getRecentEvents(
     .order('created_at', { ascending: false })
     .limit(30);
 
-  // For "opponent", limit to challenge timeframe (from joined_at to challengeEndedAt).
-  // For "me", show all milestones on this goal so the user's achievements are always visible.
-  if (actor === 'opponent' && options?.joinedAt) {
-    query = query.gte('created_at', options.joinedAt);
+  if (options?.startAt) {
+    query = query.gte('created_at', options.startAt);
   }
-  if (actor === 'opponent' && options?.challengeEndedAt) {
-    query = query.lte('created_at', options.challengeEndedAt);
+  if (options?.endAt) {
+    query = query.lte('created_at', options.endAt);
   }
 
   const { data, error } = await query;
@@ -171,10 +228,19 @@ function noneSnapshot(
 
 export async function POST(req: NextRequest) {
   try {
-    const { goalId, localMidnightUtc } = await req.json();
+    const { data: body, errorResponse } = await parseJsonBody<{
+      goalId?: unknown;
+      localMidnightUtc?: unknown;
+    }>(req);
+    if (errorResponse) {
+      return errorResponse;
+    }
 
-    if (!goalId) {
-      return NextResponse.json({ error: 'goalId is required' }, { status: 400 });
+    const goalId = body?.goalId;
+    const localMidnightUtc = body?.localMidnightUtc;
+
+    if (!isValidUuid(goalId)) {
+      return NextResponse.json({ error: 'Valid goalId is required' }, { status: 400 });
     }
 
     const auth = await requireUser(req);
@@ -182,6 +248,9 @@ export async function POST(req: NextRequest) {
       return auth.error;
     }
     const { supabase, user } = auth;
+
+    const now = new Date();
+    const nowIso = now.toISOString();
 
     const { data: ownedGoal, error: ownedGoalError } = await supabase
       .from('goals')
@@ -205,6 +274,7 @@ export async function POST(req: NextRequest) {
       )
       .eq('goal_id', goalId)
       .eq('user_id', user.id)
+      .is('left_at', null)
       .order('joined_at', { ascending: false })
       .limit(1)
       .maybeSingle();
@@ -238,45 +308,58 @@ export async function POST(req: NextRequest) {
       .select(
         'challenge_id, user_id, goal_id, role, display_name_snapshot, avatar_url_snapshot, goal_title_snapshot, joined_at, left_at'
       )
-      .eq('challenge_id', room.id);
+      .eq('challenge_id', room.id)
+      .is('left_at', null);
 
     if (participantsError) {
       return NextResponse.json({ error: 'Failed to load challenge participants' }, { status: 500 });
     }
 
-    const me = ((participants || []) as ParticipantRow[]).find((p) => p.user_id === user.id) ||
+    const me =
+      ((participants || []) as ParticipantRow[]).find((p) => p.user_id === user.id) ||
       (myParticipant as ParticipantRow);
 
-    const opponent = ((participants || []) as ParticipantRow[]).find((p) => p.user_id !== user.id) || null;
+    const opponent =
+      ((participants || []) as ParticipantRow[]).find((p) => p.user_id !== user.id) || null;
 
     const status = room.ended_at ? 'ended' : opponent ? 'active' : 'pending';
-    const referenceDate = room.ended_at ? new Date(room.ended_at) : new Date();
+    const referenceDate = room.ended_at ? new Date(room.ended_at) : now;
+    const validLocalMidnight = parseValidLocalMidnight(localMidnightUtc, now);
+    const matchStartedAt = opponent
+      ? new Date(
+          Math.max(new Date(me.joined_at).getTime(), new Date(opponent.joined_at).getTime())
+        ).toISOString()
+      : me.joined_at;
 
     const [meScore, opponentScore, meEvents, opponentEvents] = await Promise.all([
       buildParticipantScore({
         supabase,
         participant: me,
+        matchStartedAt,
+        nowIso,
         referenceDate,
         challengeEndedAt: room.ended_at,
-        localMidnightUtc,
+        validLocalMidnight,
       }),
       opponent
         ? buildParticipantScore({
             supabase,
             participant: opponent,
+            matchStartedAt,
+            nowIso,
             referenceDate,
             challengeEndedAt: room.ended_at,
-            localMidnightUtc,
+            validLocalMidnight,
           })
         : Promise.resolve(ZERO_SCORE),
       getRecentEvents(supabase, me.goal_id, 'me', {
-        joinedAt: me.joined_at,
-        challengeEndedAt: room.ended_at,
+        startAt: matchStartedAt,
+        endAt: room.ended_at,
       }),
       opponent
         ? getRecentEvents(supabase, opponent.goal_id, 'opponent', {
-            joinedAt: opponent.joined_at,
-            challengeEndedAt: room.ended_at,
+            startAt: matchStartedAt,
+            endAt: room.ended_at,
           })
         : Promise.resolve([]),
     ]);

@@ -113,11 +113,9 @@ export default function DashboardHeader({
           >
             <button
               aria-label={isArabic ? "تغيير أيقونة الهدف" : "Change goal icon"}
-              className="h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 sm:h-10 sm:w-10 p-1.5 min-[360px]:p-2 shrink-0 bg-muted/40 text-foreground hover:bg-muted/70 transition-all duration-150 rounded-xl flex items-center justify-center cursor-pointer border border-border/50 shadow-xs active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background"
+              className="h-10 w-10 min-[360px]:h-11 min-[360px]:w-11 sm:h-12 sm:w-12 p-2 shrink-0 bg-muted/40 text-foreground hover:bg-muted/70 transition-colors duration-150 rounded-xl flex items-center justify-center cursor-pointer border border-border/50 shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background [&>svg]:h-5 [&>svg]:w-5 sm:[&>svg]:h-6 sm:[&>svg]:w-6"
             >
-              <span className="transition-transform duration-200 hover:scale-110">
-                {getGoalIcon(goal.icon)}
-              </span>
+              {getGoalIcon(goal.icon)}
             </button>
           </GoalIconPicker>
           <div className="min-w-0 flex-1">

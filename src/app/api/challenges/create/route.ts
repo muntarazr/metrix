@@ -1,7 +1,13 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { requireUser } from '@/lib/api-auth';
-import { getChallengeProfileSnapshot, getErrorMessage, parseChallengeRpcError } from '../shared';
+import {
+  getChallengeProfileSnapshot,
+  getErrorMessage,
+  isValidUuid,
+  parseChallengeRpcError,
+  parseJsonBody,
+} from '../shared';
 
 async function getOpenGoalChallenge(supabase: SupabaseClient, goalId: string, userId: string) {
   const { data: participant, error: participantError } = await supabase
@@ -9,6 +15,7 @@ async function getOpenGoalChallenge(supabase: SupabaseClient, goalId: string, us
     .select('challenge_id')
     .eq('goal_id', goalId)
     .eq('user_id', userId)
+    .is('left_at', null)
     .order('joined_at', { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -43,10 +50,14 @@ async function getOpenGoalChallenge(supabase: SupabaseClient, goalId: string, us
 
 export async function POST(req: NextRequest) {
   try {
-    const { goalId } = await req.json();
+    const { data: body, errorResponse } = await parseJsonBody<{ goalId?: unknown }>(req);
+    if (errorResponse) {
+      return errorResponse;
+    }
 
-    if (!goalId) {
-      return NextResponse.json({ error: 'goalId is required' }, { status: 400 });
+    const goalId = body?.goalId;
+    if (!isValidUuid(goalId)) {
+      return NextResponse.json({ error: 'Valid goalId is required' }, { status: 400 });
     }
 
     const auth = await requireUser(req);

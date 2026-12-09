@@ -10,13 +10,16 @@ import {
   Loader2,
   Plus,
   RotateCcw,
-  Sparkles,
   Target,
   Wrench,
   X,
 } from "lucide-react";
 import { translations, type Language } from "@/lib/translations";
-import type { DailyFocusSession, DailyFocusSuggestion } from "@/lib/daily-focus";
+import {
+  DAILY_FOCUS_REQUIRED_DAYS,
+  type DailyFocusSession,
+  type DailyFocusSuggestion,
+} from "@/lib/daily-focus";
 import { cn } from "@/lib/utils";
 import { AiChipIcon } from "@/components/ui/AiChipIcon";
 
@@ -35,12 +38,15 @@ interface DailyFocusSuggestionsListProps {
   }>;
   addingSuggestionId: string | null;
   onAddSuggestion: (suggestionId: string) => void;
-  onRejectSuggestion?: (suggestionId: string) => void;
+  onRejectSuggestion?: (suggestionId: string, reason: string) => void;
   onUndoRejectSuggestion?: (suggestionId: string) => void;
   onNavigateToSection?: (section: "tasks" | "suggestions" | "questions") => void;
   isSuggestionsLocked?: boolean;
   daysUntilSuggestionsUnlock?: number;
   daysPassedSinceGoalCreation?: number;
+  loggedDaysWithPointsCount?: number;
+  answeredFocusQuestionsCount?: number;
+  requiredDays?: number;
 }
 
 export function DailyFocusSuggestionsList({
@@ -55,10 +61,15 @@ export function DailyFocusSuggestionsList({
   onNavigateToSection,
   isSuggestionsLocked = false,
   daysPassedSinceGoalCreation = 0,
+  loggedDaysWithPointsCount,
+  answeredFocusQuestionsCount,
+  requiredDays,
 }: DailyFocusSuggestionsListProps) {
   const t = translations[language];
   const [expandedSuggestion, setExpandedSuggestion] = useState<string | null>(null);
   const [showRejected, setShowRejected] = useState(false);
+  const [rejectingSuggestionId, setRejectingSuggestionId] = useState<string | null>(null);
+  const [rejectionReason, setRejectionReason] = useState("");
 
   const allSuggestions = dailyFocus?.suggestions ?? [];
   const suggestionsUnlocked = Boolean(dailyFocus?.suggestions_unlocked);
@@ -74,84 +85,163 @@ export function DailyFocusSuggestionsList({
   );
 
   if (isSuggestionsLocked) {
-    const requiredDays = 5;
-    const daysPassed = daysPassedSinceGoalCreation ?? 0;
-    const currentDay = Math.min(daysPassed + 1, requiredDays);
-    const progressPercent = Math.min(100, Math.round((daysPassed / requiredDays) * 100));
-    const remainingDays = Math.max(0, requiredDays - daysPassed);
+    const requiredCount =
+      requiredDays ?? dailyFocus?.required_answer_days ?? DAILY_FOCUS_REQUIRED_DAYS;
+    const loggedDays = Math.min(
+      requiredCount,
+      Math.max(
+        0,
+        loggedDaysWithPointsCount ??
+          dailyFocus?.logged_days_count ??
+          daysPassedSinceGoalCreation ??
+          0,
+      ),
+    );
+    const answeredQuestions = Math.min(
+      requiredCount,
+      Math.max(
+        0,
+        answeredFocusQuestionsCount ?? dailyFocus?.answered_days_count ?? 0,
+      ),
+    );
+    const loggedPercent = Math.min(100, Math.round((loggedDays / requiredCount) * 100));
+    const answeredPercent = Math.min(100, Math.round((answeredQuestions / requiredCount) * 100));
 
     return (
       <div
-        className="flex min-h-0 flex-1 flex-col items-center justify-center p-2 sm:p-6 md:p-8 my-auto"
+        className="flex min-h-0 flex-1 flex-col items-center justify-center p-2 sm:p-4 my-auto"
         dir={isArabic ? "rtl" : "ltr"}
       >
-        <div className="relative flex w-full max-w-sm sm:max-w-lg md:max-w-xl lg:max-w-2xl flex-col items-center rounded-2xl sm:rounded-3xl border border-border/80 bg-card/95 backdrop-blur-md p-4 sm:p-7 md:p-8 text-center shadow-sm dark:shadow-2xl dark:shadow-primary/5 gap-4 sm:gap-6 overflow-hidden">
-          {/* Subtle ambient background glow */}
-          <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-72 sm:w-96 h-48 bg-primary/10 blur-3xl rounded-full" />
-
-          {/* Header Section: Upgraded AI Chip Icon + Title & Description (Clean 2-item header) */}
-          <div className="relative z-10 flex flex-col items-center gap-2 sm:gap-2.5 text-center">
-            <div className="relative flex h-11 w-11 sm:h-13 sm:w-13 shrink-0 items-center justify-center rounded-2xl border border-primary/25 bg-primary/10 text-primary shadow-xs ring-4 ring-primary/5 transition-transform duration-300 hover:scale-105">
-              <AiChipIcon className="size-5 sm:size-6" />
-              <span className="absolute -top-1 -end-1 flex h-2.5 w-2.5">
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary" />
-              </span>
+        <div className="flex w-full max-w-md sm:max-w-xl lg:max-w-3xl flex-col items-center rounded-2xl border border-border/60 bg-card p-4 sm:p-5 lg:p-6 text-center shadow-sm gap-3.5 sm:gap-4">
+          {/* Header Section: Clean Large Icon + Title & Description (compact) */}
+          <div className="flex flex-col items-center gap-2 text-center">
+            <div className="flex h-12 w-12 sm:h-13 sm:w-13 shrink-0 items-center justify-center rounded-2xl border border-border/70 bg-muted/40 text-primary">
+              <AiChipIcon className="size-6 sm:size-7" />
             </div>
 
-            <div className="max-w-sm sm:max-w-md md:max-w-lg">
-              <h3 className="text-base sm:text-xl md:text-2xl font-bold text-foreground tracking-tight leading-snug">
+            <div className="max-w-md sm:max-w-xl">
+              <h3 className="text-base sm:text-lg lg:text-xl font-bold text-foreground tracking-tight leading-snug">
                 {t.suggestionsLockedDaysTitle || (isArabic ? "معايرة التوصيات الذكية" : "Calibrating Recommendations")}
               </h3>
-              <p className="text-xs sm:text-sm text-muted-foreground/90 mt-1 sm:mt-1.5 leading-relaxed">
-                {t.suggestionsLockedDaysDesc ||
-                  (isArabic
-                    ? "يحتاج النظام إلى 5 أيام من تسجيل الأداء لتقديم توصيات دقيقة تناسب وتيرتك."
-                    : "5 days of logged check-ins are required to calibrate tailored recommendations for your pace.")}
+              <p className="text-xs sm:text-sm text-muted-foreground mt-1 leading-snug">
+                {isArabic
+                  ? `تُفتح التوصيات الذكية بعد إكمال ${requiredCount} أيام تسجيل بنقاط وإجابة ${requiredCount} أسئلة تركيز يومية.`
+                  : `Smart recommendations unlock after ${requiredCount} logged days with points and ${requiredCount} answered daily focus questions.`}
               </p>
             </div>
           </div>
 
-          {/* Stepper Progress Card - Consolidated into a single clean row without pulse */}
-          <div className="relative z-10 w-full flex items-center justify-between gap-2.5 sm:gap-3.5 rounded-xl sm:rounded-2xl border border-border/70 bg-muted/40 dark:bg-muted/20 px-3.5 py-3 sm:px-5 sm:py-3.5">
-            <span className="font-bold text-xs sm:text-sm text-foreground tabular-nums shrink-0">
-              {isArabic
-                ? `اليوم ${currentDay} من ${requiredDays}`
-                : `Day ${currentDay} of ${requiredDays}`}
-            </span>
-
-            {/* Segmented Progress Bars (1 row, static, no pulse animation) */}
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
-              {Array.from({ length: requiredDays }).map((_, idx) => {
-                const isCompleted = idx < daysPassed;
-                const isCurrent = idx === daysPassed;
-                return (
-                  <div
-                    key={idx}
-                    className={cn(
-                      "h-2 sm:h-2.5 flex-1 rounded-full transition-all duration-300",
-                      isCompleted
-                        ? "bg-primary shadow-xs"
-                        : isCurrent
-                          ? "bg-primary/80 ring-1 ring-primary/40"
-                          : "bg-muted-foreground/15 dark:bg-muted-foreground/25",
-                    )}
-                  />
-                );
-              })}
+          {/* Dual 5+5 Progress Grid (compact, side-by-side on wider screens, no effects/animations) */}
+          <div className="grid w-full grid-cols-1 md:grid-cols-2 gap-2.5">
+            {/* Condition 1: Logged days with points */}
+            <div className="flex flex-col gap-1.5 rounded-xl border border-border/60 bg-muted/25 px-3.5 py-2.5 text-start">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-foreground">
+                  {isArabic ? "أيام التسجيل بنقاط" : "Logged days with points"}
+                </span>
+                <span className="font-bold text-primary tabular-nums text-xs shrink-0">
+                  {loggedDays}/{requiredCount} · {loggedPercent}%
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {Array.from({ length: requiredCount }).map((_, idx) => {
+                  const isCompleted = idx < loggedDays;
+                  return (
+                    <div
+                      key={idx}
+                      className={cn(
+                        "h-1.5 flex-1 rounded-full",
+                        isCompleted
+                          ? "bg-primary"
+                          : "bg-muted-foreground/20",
+                      )}
+                    />
+                  );
+                })}
+              </div>
             </div>
 
-            <span className="inline-flex items-center font-bold text-primary tabular-nums bg-primary/10 border border-primary/20 px-2 sm:px-2.5 py-0.5 rounded-full text-xs sm:text-sm shrink-0">
-              {progressPercent}%
-            </span>
+            {/* Condition 2: Answered daily focus questions */}
+            <div className="flex flex-col gap-1.5 rounded-xl border border-border/60 bg-muted/25 px-3.5 py-2.5 text-start">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-foreground">
+                  {isArabic ? "أسئلة التركيز المجابة" : "Answered focus questions"}
+                </span>
+                <span className="font-bold text-primary tabular-nums text-xs shrink-0">
+                  {answeredQuestions}/{requiredCount} · {answeredPercent}%
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {Array.from({ length: requiredCount }).map((_, idx) => {
+                  const isCompleted = idx < answeredQuestions;
+                  return (
+                    <div
+                      key={idx}
+                      className={cn(
+                        "h-1.5 flex-1 rounded-full",
+                        isCompleted
+                          ? "bg-primary"
+                          : "bg-muted-foreground/20",
+                      )}
+                    />
+                  );
+                })}
+              </div>
+            </div>
           </div>
+
+          {/* How it works & what to focus on guide (collapsible dropdown) */}
+          <details className="group w-full rounded-xl border border-border/60 bg-muted/20 text-start">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-bold text-foreground select-none [&::-webkit-details-marker]:hidden">
+              <span>
+                {isArabic ? "كيف تعمل التوصيات وعلى ماذا تركز؟" : "How it works & what to focus on"}
+              </span>
+              <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground group-open:rotate-180" />
+            </summary>
+
+            <div className="grid w-full grid-cols-1 sm:grid-cols-3 gap-2 border-t border-border/50 p-3">
+              <div className="flex flex-col gap-1 rounded-lg border border-border/50 bg-card/60 p-2.5">
+                <p className="text-[11px] font-bold text-foreground leading-snug">
+                  {isArabic ? "1. سجّل تقدمك (5 أيام)" : "1. Log progress (5 days)"}
+                </p>
+                <p className="text-[11px] leading-snug text-muted-foreground">
+                  {isArabic
+                    ? "اكتب تفاصيلك بوضوح لتحليل سرعتك والعوائق الحقيقية."
+                    : "Write clear details so AI analyzes your pace and blockers."}
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-1 rounded-lg border border-border/50 bg-card/60 p-2.5">
+                <p className="text-[11px] font-bold text-foreground leading-snug">
+                  {isArabic ? "2. أجب أسئلة التركيز (5)" : "2. Answer focus (5)"}
+                </p>
+                <p className="text-[11px] leading-snug text-muted-foreground">
+                  {isArabic
+                    ? "إجاباتك اليومية تحدد أولوياتك ومواضع احتياجك."
+                    : "Daily answers define your priorities and where you need help."}
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-1 rounded-lg border border-border/50 bg-card/60 p-2.5">
+                <p className="text-[11px] font-bold text-foreground leading-snug">
+                  {isArabic ? "3. مهام جديدة + تعديلات" : "3. New tasks + edits"}
+                </p>
+                <p className="text-[11px] leading-snug text-muted-foreground">
+                  {isArabic
+                    ? "تسرّع الهدف وتعدّل المهام، وسبب رفضك يحسّن الدقة."
+                    : "Accelerates your goal and refines tasks from your rejection reasons."}
+                </p>
+              </div>
+            </div>
+          </details>
 
           {/* Action Button */}
           {onNavigateToSection && (
-            <div className="relative z-10 w-full flex justify-center">
+            <div className="w-full flex justify-center">
               <button
                 type="button"
                 onClick={() => onNavigateToSection("tasks")}
-                className="inline-flex h-9 sm:h-11 w-full sm:w-auto items-center justify-center gap-2 rounded-xl sm:rounded-2xl bg-primary text-primary-foreground px-4 sm:px-6 text-xs sm:text-sm font-bold transition-all duration-150 hover:bg-primary/90 hover:shadow-md active:scale-98 shadow-xs cursor-pointer"
+                className="inline-flex h-9 sm:h-10 w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-primary text-primary-foreground px-5 text-xs sm:text-sm font-semibold hover:bg-primary/90 cursor-pointer"
               >
                 <ListTodo className="size-4 shrink-0" />
                 <span>{isArabic ? "الانتقال لمهام اليوم" : "Go to Today's Tasks"}</span>
@@ -163,8 +253,27 @@ export function DailyFocusSuggestionsList({
     );
   }
 
+  const handleStartReject = (suggestionId: string) => {
+    setRejectingSuggestionId(suggestionId);
+    setRejectionReason("");
+  };
+
+  const handleCancelReject = () => {
+    setRejectingSuggestionId(null);
+    setRejectionReason("");
+  };
+
+  const handleConfirmReject = (suggestionId: string) => {
+    const trimmed = rejectionReason.trim();
+    if (!trimmed || !onRejectSuggestion) return;
+    onRejectSuggestion(suggestionId, trimmed);
+    setRejectingSuggestionId(null);
+    setRejectionReason("");
+  };
+
   const renderSuggestionCard = (suggestion: DailyFocusSuggestion, isRejectedList: boolean = false) => {
     const isExpanded = expandedSuggestion === suggestion.id;
+    const isRejecting = rejectingSuggestionId === suggestion.id;
     const isApplied = appliedIds.includes(suggestion.id) || suggestion.status === "applied";
     const isModification =
       suggestion.change_type === "modify_task" || suggestion.support_type === "task_adjustment";
@@ -200,6 +309,8 @@ export function DailyFocusSuggestionsList({
       isModification &&
       proposedCriteria.length > 0 &&
       currentCriteria !== proposedCriteria;
+
+    const trimmedRejectionReason = rejectionReason.trim();
 
     return (
       <div
@@ -279,6 +390,16 @@ export function DailyFocusSuggestionsList({
                   {suggestion.action_summary}
                 </p>
               )}
+
+              {/* Saved Rejection Reason on Rejected Card */}
+              {isRejectedList && suggestion.rejection_reason && (
+                <p className="mt-1.5 rounded-lg border border-destructive/20 bg-destructive/5 px-2.5 py-1.5 text-[11px] font-medium text-destructive">
+                  <span className="font-bold">
+                    {isArabic ? "سبب الرفض: " : "Rejection reason: "}
+                  </span>
+                  {suggestion.rejection_reason}
+                </p>
+              )}
             </div>
 
             {/* Action Buttons: Apply / Reject / Expand */}
@@ -319,8 +440,17 @@ export function DailyFocusSuggestionsList({
                   {!isApplied && onRejectSuggestion && (
                     <button
                       type="button"
-                      onClick={() => onRejectSuggestion(suggestion.id)}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-border/70 bg-card text-muted-foreground transition-all duration-150 hover:text-destructive hover:border-destructive/30 hover:bg-destructive/10 active:scale-95 shadow-xs cursor-pointer touch-manipulation"
+                      onClick={() =>
+                        isRejecting
+                          ? handleCancelReject()
+                          : handleStartReject(suggestion.id)
+                      }
+                      className={cn(
+                        "inline-flex h-8 w-8 items-center justify-center rounded-xl border bg-card transition-all duration-150 active:scale-95 shadow-xs cursor-pointer touch-manipulation",
+                        isRejecting
+                          ? "border-destructive/40 bg-destructive/10 text-destructive"
+                          : "border-border/70 text-muted-foreground hover:text-destructive hover:border-destructive/30 hover:bg-destructive/10",
+                      )}
                       title={t.rejectSuggestion || (isArabic ? "رفض الاقتراح" : "Reject Suggestion")}
                     >
                       <X className="size-3.5" />
@@ -356,6 +486,56 @@ export function DailyFocusSuggestionsList({
               </button>
             </div>
           </div>
+
+          {/* Mandatory Written Rejection Reason Inline Form */}
+          {!isRejectedList && isRejecting && onRejectSuggestion && (
+            <div className="mt-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3 space-y-2">
+              <label
+                htmlFor={`reject-reason-${suggestion.id}`}
+                className="block text-xs font-bold text-foreground"
+              >
+                {isArabic
+                  ? "سبب رفض الاقتراح (إلزامي):"
+                  : "Reason for rejecting this suggestion (required):"}
+              </label>
+              <textarea
+                id={`reject-reason-${suggestion.id}`}
+                rows={2}
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+                placeholder={
+                  isArabic
+                    ? "اكتب لماذا لا يناسبك هذا الاقتراح الآن..."
+                    : "Write why this suggestion does not fit your plan right now..."
+                }
+                className="w-full rounded-xl border border-border/80 bg-background px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-destructive/30 resize-none"
+              />
+              {trimmedRejectionReason.length === 0 && (
+                <p className="text-[11px] font-medium text-destructive">
+                  {isArabic
+                    ? "يرجى كتابة سبب واضح للرفض لتفعيل زر التأكيد وتحسين الاقتراحات القادمة."
+                    : "Please enter a written rejection reason to enable confirmation and improve future suggestions."}
+                </p>
+              )}
+              <div className="flex items-center justify-end gap-2 pt-0.5">
+                <button
+                  type="button"
+                  onClick={handleCancelReject}
+                  className="inline-flex h-8 items-center justify-center rounded-xl border border-border/80 bg-card px-3 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                >
+                  {isArabic ? "إلغاء" : "Cancel"}
+                </button>
+                <button
+                  type="button"
+                  disabled={trimmedRejectionReason.length === 0}
+                  onClick={() => handleConfirmReject(suggestion.id)}
+                  className="inline-flex h-8 items-center justify-center rounded-xl bg-destructive px-3.5 text-xs font-bold text-destructive-foreground transition-all hover:bg-destructive/90 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  {isArabic ? "تأكيد الرفض" : "Confirm Reject"}
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Quick Metrics comparison chips row */}
           {isModification && (hasTimeChange || hasCriteriaChange) && (

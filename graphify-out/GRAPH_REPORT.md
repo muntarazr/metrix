@@ -1,24 +1,24 @@
-# Graph Report - METRIX  (2026-12-06)
+# Graph Report - METRIX  (2026-12-09)
 
 ## Corpus Check
-- 459 files · ~344,833 words
+- 466 files · ~351,205 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 15 file(s) not represented in the graph (top: (none) 7, .css 3, .lock 2)
+- Unclassified: 20 file(s) not represented in the graph (top: (none) 7, .lock 7, .css 3)
 
 ## Summary
-- 2745 nodes · 7349 edges · 146 communities (121 shown, 25 thin omitted)
+- 2774 nodes · 7453 edges · 139 communities (121 shown, 18 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 191 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6c0bff08`
+- Built from commit: `b155ba63`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - challenge/index.ts
 - answer-helpers.ts
-- dashboard/GrowthChart.tsx
+- requireUser
 - lucide-react-native
 - cn
 - gemini/index.ts
@@ -26,27 +26,27 @@
 - METRIX — Strict, Quantitative AI Goal Execution & Accountability Engine
 - build_svg.py
 - خطة العمل المتكاملة: تحصين METRIX، جعله مفتوح المصدر (Open Source)، وتطوير Skill مستقل
-- TaskAppearancePicker.tsx
-- date-fns
+- IconPicker.tsx
+- utils.ts
 - create-goal/index.tsx
 - test-utils.mjs
-- ManualGoalCreatorPage.tsx
+- ManualDurationStep.tsx
 - next
 - common.sh
 - METRIX Goal & Accountability Engine
-- GoalsList.tsx
+- 📋 جدول المهام الساعية (Hourly Execution Ledger)
 - progress-log-actions.ts
 - expo
 - milestone/route.ts
 - steps
 - react-native
-- ActivityCard.tsx
+- goal-edit-types.tsx
 - useDashboardData.ts
 - dependencies
 - Language
-- 6. الخطة التنفيذية (7 مراحل)
+- تدقيق إعادة هيكلة METRIX — التقرير الموحّد
 - lib/daily-focus.ts
-- src_lib_translations_language
+- Button
 - Tasks: [FEATURE NAME]
 - m4-adversarial-probe-1.test.mjs
 - daily-log-feedback.ts
@@ -61,7 +61,7 @@
 - assertFileExists
 - METRIX — الدليل الشامل والتشغيلي لنظام إدارة الأهداف والانضباط الكمي
 - @supabase/ssr
-- قاعدة بيانات ماتريكس
+- TaskEditDialog.tsx
 - SubTaskItem.tsx
 - runM4AdversarialProbes
 - components.json
@@ -71,22 +71,22 @@
 - devDependencies
 - android-assets.js
 - goal/[id].tsx
-- milestone-image-prompt.ts
+- radix-ui
 - E2E Test Infrastructure & Test Philosophy
-- package.json
+- dashboard/GrowthChart.tsx
 - useTranslation.ts
 - METRIX — الدليل الشامل والتشغيلي لنظام إدارة الأهداف والانضباط الكمي
 - User Scenarios & Testing
-- ProgressLogDialog.tsx
-- @supabase/supabase-js
+- src/lib/goal-persistence.ts
+- migrate-to-imagekit.mjs
 - CLAUDE.md
+- task-hierarchy.ts
 - Dashboard.tsx
-- Language
-- surfaces.ts
+- goal-creator-types.ts
 - weekly-review/route.ts
 - useAuth.tsx
 - Feature Specification: [FEATURE NAME]
-- app/page.tsx
+- src/lib/api.ts
 - SubTaskItem.tsx
 - GoalCreatorPage.tsx
 - mobile/src/lib/goal-exporter.ts
@@ -97,7 +97,7 @@
 - Tasks: METRIX React Native Mobile Conversion
 - by-goal/route.ts
 - @supabase/supabase-js
-- DayCalendarCell.tsx
+- DayCalendarGrid.tsx
 - scenarios.test.mjs
 - runM3AdversarialProbes
 - Brand
@@ -109,19 +109,19 @@
 - Implementation Plan: [FEATURE]
 - Core Entities & Schemas
 - utils.ts
-- goal-dates.ts
+- app/page.tsx
 - AvatarModalHarness
 - m6-2-challenger-remediation-stress.test.mjs
+- ReleaseNotesDialog.tsx
 - WelcomeDialog.tsx
-- GooeyIndicator.tsx
 - TEST READY: METRIX Mobile E2E Test Suite
 - Design
 - scripts
 - scripts
 - metrix-goal-engine/package.json
 - layout.tsx
-- ManualGoalCreatorPage.tsx
-- task-hierarchy.ts
+- GooeyIndicator.tsx
+- task-colors.ts
 - Endpoints
 - Quickstart Guide: METRIX Mobile Development
 - قوالب رسائل ماتريكس
@@ -129,7 +129,7 @@
 - eslint.config.mjs
 - src/lib/translations/index.ts
 - [CHECKLIST TYPE] Checklist: [FEATURE NAME]
-- utils.ts
+- DailyFocusSession
 - PULL_REQUEST_TEMPLATE.md
 - check-db.sh
 - deploy-vercel.sh
@@ -139,40 +139,31 @@
 - CAMPAIGN_LOG.md
 - mobile/src/lib/api.ts
 - ref_node_assert
-- 💬 أرشيف التوجيهات والملاحظات من Telegram
-- GoalReviewStep
-- @dnd-kit/core
-- app/page.tsx
-- @base-ui/react
-- @dnd-kit/utilities
+- GoalReviewStep.tsx
+- TaskSkipPopover.tsx
+- next.config.ts
+- Technical Research & Architecture Decisions: METRIX Mobile
+- ManualReviewStep.tsx
+- createClient
 - postcss.config.mjs
 - build.sh
 - fonts/README.md
 - language.ts
-- class-variance-authority
-- @dnd-kit/sortable
-- TaskSkipPopover
-- GoalReviewStep.tsx
-- DayLogDetailsModal.tsx
-- next.config.ts
-- @radix-ui/react-separator@^1.1.8
-- react-dom@19.2.3
+- FocusModals
 
 ## God Nodes (most connected - your core abstractions)
-1. `cn()` - 254 edges
-2. `react` - 160 edges
-3. `lucide-react` - 98 edges
-4. `Language` - 79 edges
+1. `cn()` - 257 edges
+2. `react` - 161 edges
+3. `lucide-react` - 99 edges
+4. `Language` - 72 edges
 5. `📋 جدول المهام الساعية (Hourly Execution Ledger)` - 67 edges
-6. `requireUser()` - 55 edges
-7. `next` - 43 edges
-8. `Button` - 41 edges
-9. `createClient()` - 39 edges
+6. `requireUser()` - 58 edges
+7. `next` - 44 edges
+8. `createClient()` - 41 edges
+9. `Button` - 41 edges
 10. `assertFileExists()` - 36 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `المرحلة 5 — الحالة (4 أيام) — **بلا تغيير JSX**` --references--> `Dashboard()`  [INFERRED]
-  REFACTOR-AUDIT.md → src/components/dashboard/Dashboard.tsx
 - `Data model` --references--> `main()`  [INFERRED]
   CLAUDE.md → tests/e2e/runner.mjs
 - `1. توزيع أوزان المهام (Task Weights):` --references--> `main()`  [INFERRED]
@@ -181,23 +172,25 @@
   README.md → tests/e2e/runner.mjs
 - `2.2 ~2,384 سطر غير مُودَع في مكان واحد فقط` --references--> `main()`  [INFERRED]
   REFACTOR-AUDIT.md → tests/e2e/runner.mjs
+- `قرارات معمارية استراتيجية:` --references--> `requireAiQuota()`  [INFERRED]
+  do.not.md → src/lib/ai-quota.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (146 total, 25 thin omitted)
+## Communities (139 total, 18 thin omitted)
 
 ### Community 0 - "challenge/index.ts"
 Cohesion: 0.10
-Nodes (44): CompetitorEntry, CompetitorsApiResponse, CompetitorsResponseData, BoardCard(), BoardCardProps, cardClass, ChallengeHistoryItem, ChallengePerson (+36 more)
+Nodes (46): CompetitorEntry, CompetitorsApiResponse, CompetitorsResponseData, BoardCard(), BoardCardProps, cardClass, ChallengeHistoryItem, ChallengePerson (+38 more)
 
 ### Community 1 - "answer-helpers.ts"
 Cohesion: 0.07
-Nodes (61): CURRENCY_UNITS, DISTANCE_UNITS, durationValueToMinutes(), formatDurationMinutes(), formatWeekdaysLabel(), getUnitDisplayLabel(), getUnitOptionsForQuestion(), isFrequencyUnit() (+53 more)
+Nodes (62): CURRENCY_UNITS, DISTANCE_UNITS, durationValueToMinutes(), formatDurationMinutes(), formatWeekdaysLabel(), getUnitDisplayLabel(), getUnitOptionsForQuestion(), isFrequencyUnit() (+54 more)
 
-### Community 2 - "dashboard/GrowthChart.tsx"
-Cohesion: 0.14
-Nodes (20): BucketMode, ChartType, DAY_BUCKET_RANGES, formatNumber(), getShortDayName(), GrowthChart(), GrowthChartProps, parseLocalDay() (+12 more)
+### Community 2 - "requireUser"
+Cohesion: 0.17
+Nodes (16): ALLOWED_IMAGE_MIME_TYPES, extractStorageFilename(), getExtensionFromMimeType(), isAllowedMimeType(), isRecord(), POST(), removeMilestoneImage(), DELETE() (+8 more)
 
 ### Community 3 - "lucide-react-native"
 Cohesion: 0.12
@@ -205,7 +198,7 @@ Nodes (27): MilestoneModalScreen(), styles, ProgressLogModal(), styles, TaskItem
 
 ### Community 4 - "cn"
 Cohesion: 0.08
-Nodes (37): radix-ui@^1.4.3, radix-ui, Accordion(), AccordionContent(), AccordionItem(), AccordionTrigger(), Alert(), AlertDescription() (+29 more)
+Nodes (37): Accordion(), AccordionContent(), AccordionItem(), AccordionTrigger(), Alert(), AlertDescription(), AlertTitle(), alertVariants (+29 more)
 
 ### Community 5 - "gemini/index.ts"
 Cohesion: 0.13
@@ -227,9 +220,13 @@ Nodes (18): paths_of(), bbox(), bezier_pts(), fmt(), icon(), lockup(), parse(), 
 Cohesion: 0.10
 Nodes (20): الأهداف:, الأهداف:, الأهداف:, الأهداف:, الإجابة: هل يمكن تحويل منهجية METRIX إلى Skill كامل؟, الخطوات التفصيلية:, الخطوات التفصيلية:, الخطوات التفصيلية: (+12 more)
 
-### Community 10 - "TaskAppearancePicker.tsx"
-Cohesion: 0.11
-Nodes (29): المرحلة 1 — استرجاع ما سقط (يوم واحد) — **الأولوية المطلقة**, DayCalendarHeaderProps, MonthPickerItem, SKIP_REASONS, TaskSkipPopoverProps, IconName, IconPickerPanel(), ICONS (+21 more)
+### Community 10 - "IconPicker.tsx"
+Cohesion: 0.21
+Nodes (18): المرحلة 1 — استرجاع ما سقط (يوم واحد) — **الأولوية المطلقة**, GoalIconPicker(), GoalIconPickerProps, IconName, IconPickerPanel(), IconPickerPanelProps, IconPickerProps, ICONS (+10 more)
+
+### Community 11 - "utils.ts"
+Cohesion: 0.13
+Nodes (18): WeeklyReviewCardProps, WeeklyReviewRow, GoalGeneratingStepProps, GoalInvestigatingStepProps, envelope(), intensityOf(), LABELS, MatrixOrb() (+10 more)
 
 ### Community 12 - "create-goal/index.tsx"
 Cohesion: 0.08
@@ -239,13 +236,13 @@ Nodes (26): CreateGoalAiWizard(), styles, WizardStep, ManualGoalRoute(), styles,
 Cohesion: 0.17
 Nodes (21): runAcceptanceCriteriaTests(), assert(), assertContains(), assertDirectoryExists(), assertFileMissing(), assertGreaterThanOrEqual(), AssertionError, assertJsonValid() (+13 more)
 
-### Community 14 - "ManualGoalCreatorPage.tsx"
-Cohesion: 0.23
-Nodes (13): DifficultyLevel, CUSTOM_CATEGORIES_STORAGE_KEY, DOMAINS, DRAFT_STORAGE_KEY, DURATION_PRESETS, SavedDraft, SIMPLE_DIFFICULTIES, ManualDurationStep() (+5 more)
+### Community 14 - "ManualDurationStep.tsx"
+Cohesion: 0.17
+Nodes (20): DifficultyLevel, WEEK_DAYS, CUSTOM_CATEGORIES_STORAGE_KEY, DOMAINS, DRAFT_STORAGE_KEY, DURATION_PRESETS, ManualTaskDraft, SavedDraft (+12 more)
 
 ### Community 15 - "next"
-Cohesion: 0.16
-Nodes (33): next, POST(), POST(), POST(), POST(), POST(), POST(), POST() (+25 more)
+Cohesion: 0.18
+Nodes (24): next, POST(), POST(), POST(), POST(), POST(), POST(), POST() (+16 more)
 
 ### Community 16 - "common.sh"
 Cohesion: 0.11
@@ -255,21 +252,21 @@ Nodes (30): check-prerequisites.sh script, check_dir(), check_file(), find_speci
 Cohesion: 0.05
 Nodes (33): 1. 📁 Local Workspace Vault (Default & Zero-Config), 2. 🗄️ Database Connector (Supabase / Postgres / SQLite), 3. 📄 Cloud Docs & Note Connectors (Google Docs, Sheets, Notion, Obsidian), 🔍 Connector Discovery Protocol, METRIX Connectors & Persistent Storage Engine, 🔌 Supported Storage Adapters (Connectors), Core Evaluator Directive, LLM System Evaluation Prompt (+25 more)
 
-### Community 18 - "GoalsList.tsx"
-Cohesion: 0.14
-Nodes (32): DashboardHeader(), Goal, MainTaskCard(), MainTaskCardMenu(), SubTaskItem(), TaskProgressRing(), TaskScheduleDaysPicker(), TaskScheduleDaysPickerProps (+24 more)
+### Community 18 - "📋 جدول المهام الساعية (Hourly Execution Ledger)"
+Cohesion: 0.10
+Nodes (47): 📋 جدول المهام الساعية (Hourly Execution Ledger), canvas-confetti, AccentColor, accentConfig, ActivityCard(), ActivityCardProps, ClaimableSuggestion, EditMode (+39 more)
 
 ### Community 19 - "progress-log-actions.ts"
-Cohesion: 0.19
-Nodes (24): EvaluationResultsModal(), EvaluationResultsModalProps, countDistinctLoggedDays(), EvaluationApiResponse, EvaluationResult, formatLocalizedNumber(), formatPointsDisplay(), getAccountabilityCopy() (+16 more)
+Cohesion: 0.13
+Nodes (37): useTaskOperations(), WeeklyReviewCard(), EvaluationResultsModal(), EvaluationResultsModalProps, LogModeSelectScreen(), DailyLogMilestoneMeta, EvaluatedAchievement, EvaluateResponseWithAchievements (+29 more)
 
 ### Community 20 - "expo"
 Cohesion: 0.06
 Nodes (32): backgroundColor, foregroundImage, adaptiveIcon, package, userInterfaceStyle, typedRoutes, expo, android (+24 more)
 
 ### Community 21 - "milestone/route.ts"
-Cohesion: 0.10
-Nodes (41): ALLOWED_IMAGE_MIME_TYPES, extractStorageFilename(), getExtensionFromMimeType(), isAllowedMimeType(), isRecord(), POST(), removeMilestoneImage(), ALLOWED_ACCENT_COLORS (+33 more)
+Cohesion: 0.08
+Nodes (61): ALLOWED_ACCENT_COLORS, ALLOWED_ASPECT_RATIOS, ALLOWED_TIERS, badRequest(), buildFallbackSuggestions(), clamp(), computeScoreForTier(), CreateMilestonePayload (+53 more)
 
 ### Community 22 - "steps"
 Cohesion: 0.06
@@ -279,33 +276,33 @@ Nodes (30): args, inputs, integration, spec, default, prompt, type, any (+22 mor
 Cohesion: 0.09
 Nodes (38): styles, LoginScreen(), styles, ResetPasswordScreen(), styles, SignupScreen(), styles, styles (+30 more)
 
-### Community 24 - "ActivityCard.tsx"
-Cohesion: 0.13
-Nodes (31): AccentColor, accentConfig, ActivityCard(), ActivityCardProps, EditMode, getTierLabel(), InlineEditor(), MilestoneTier (+23 more)
+### Community 24 - "goal-edit-types.tsx"
+Cohesion: 0.16
+Nodes (20): react-day-picker, getGoalEditAiLabels(), getGoalEditLabels(), dateInputToDate(), dateInputToStableIso(), DatePopoverFieldProps, EditableGoal, getDateInputValue() (+12 more)
 
 ### Community 25 - "useDashboardData.ts"
-Cohesion: 0.20
-Nodes (23): TaskInsights(), fetchHistory(), normalizeBreakdown(), useDashboardData(), UseDashboardDataOptions, calculateUpdatesSnapshot(), parseDailyLogBreakdown(), computeStreak() (+15 more)
+Cohesion: 0.21
+Nodes (22): normalizeBreakdown(), useDashboardData(), UseDashboardDataOptions, calculateUpdatesSnapshot(), syncTaskCheckins(), computeStreak(), dateKeyDaysAgo(), FREEZES_PER_WEEK (+14 more)
 
 ### Community 26 - "dependencies"
-Cohesion: 0.07
-Nodes (29): dependencies, canvas-confetti@^1.9.4, @capacitor/app@^7.1.2, @capacitor/browser@^7.0.5, clsx@^2.1.1, emoji-picker-react@^4.18.0, lucide-react@^0.563.0, next@^16.3.2 (+21 more)
+Cohesion: 0.05
+Nodes (57): dependencies, canvas-confetti@^1.9.4, @capacitor/app@^7.1.2, @capacitor/browser@^7.0.5, @capacitor/core@^7.6.7, clsx@^2.1.1, date-fns@^4.1.0, emoji-picker-react@^4.18.0 (+49 more)
 
 ### Community 27 - "Language"
-Cohesion: 0.08
-Nodes (36): 📋 جدول المهام الساعية (Hourly Execution Ledger), @radix-ui/react-dialog, DashboardHeaderProps, DayCalendarGridProps, GoalCompletionCelebration(), GoalCompletionCelebrationProps, ManualGoalCreatorPageProps, copy (+28 more)
+Cohesion: 0.09
+Nodes (32): DayCalendarGridProps, DayLogDetailsModalProps, GoalCompletionCelebration(), GoalCompletionCelebrationProps, copy, MatrixManifestoDialog(), MatrixManifestoDialogProps, LogModeSelectScreenProps (+24 more)
 
-### Community 28 - "6. الخطة التنفيذية (7 مراحل)"
-Cohesion: 0.25
-Nodes (8): 6. الخطة التنفيذية (7 مراحل), المرحلة 0 — التأمين والحواجز (يوم واحد) — **لا لمسة في `src/`**, المرحلة 2 — الحذف الآمن (2.5 يوم), المرحلة 3 — التوحيد بلا تغيير سلوكي (2 يوم), المرحلة 4 — التكرار في الواجهة (5 أيام) — **أعلى مكسب / متوسط مخاطرة**, المرحلة 5 — الحالة (4 أيام) — **بلا تغيير JSX**, المرحلة 6 — ملف العملاق `gemini.ts` (5 أيام) — **الأعلى مخاطرة، أخيراً**, المرحلة 7 — الترجمة (8 أيام) — **الأعلى كلفة، يمكن تأجيله**
+### Community 28 - "تدقيق إعادة هيكلة METRIX — التقرير الموحّد"
+Cohesion: 0.08
+Nodes (25): 10. كيف تتحقّق من هذا التقرير, 1. الخلاصة التنفيذية, 2.1 ثلاث ميزات سقطت بصمت من `FocusTab`, 2.2 ~2,384 سطر غير مُودَع في مكان واحد فقط, 2. 🔴 P0 — اكتُشف أثناء التدقيق: انحدار feature + خطر فقدان عمل, 3.1 الأدوات المتاحة, 3.2 خط أساس lint الحقيقي (تصحيح رقم `CLAUDE.md`), 3.3 فخّ صامت في `npm test` (+17 more)
 
 ### Community 29 - "lib/daily-focus.ts"
-Cohesion: 0.17
-Nodes (24): parseRawSuggestionsPayload(), RawDailyFocusSuggestionPayload, useDailyFocusSession(), useHomeDailyFocus(), buildDailyFocusHistory(), buildDailyFocusSessionFromRow(), clamp(), compactDailyFocusLogs() (+16 more)
+Cohesion: 0.16
+Nodes (24): parseRawSuggestionsPayload(), RawDailyFocusSuggestionPayload, useDailyFocusSession(), useHomeDailyFocus(), UseHomeDailyFocusOptions, buildDailyFocusHistory(), buildDailyFocusSessionFromRow(), clamp() (+16 more)
 
-### Community 30 - "src_lib_translations_language"
-Cohesion: 0.27
-Nodes (9): copy, LoginPage(), BrandLockup(), HomePage(), copy, EmailAuthForm(), EmailAuthFormProps, Mode (+1 more)
+### Community 30 - "Button"
+Cohesion: 0.16
+Nodes (20): copy, UpdatePasswordPage(), DatePopoverField(), GoalEditAiTab(), GoalEditManualTab(), GoalEditManualTabProps, IconPicker(), ManualBasicsStep() (+12 more)
 
 ### Community 31 - "Tasks: [FEATURE NAME]"
 Cohesion: 0.07
@@ -316,8 +313,8 @@ Cohesion: 0.14
 Nodes (4): assertDeepEqual(), runM4AdversarialProbes(), StreakFreezeHookHarness, TaskTreeHarness
 
 ### Community 33 - "daily-log-feedback.ts"
-Cohesion: 0.17
-Nodes (20): analyzeDailyPerformance(), buildCoachMessage(), buildComparisonMessage(), buildFeedbackSnapshot(), buildWarningMessage(), clamp(), DailyEvidenceLevel, DailyLogBreakdownPayload (+12 more)
+Cohesion: 0.11
+Nodes (31): TaskInsights(), fetchHistory(), LogEvaluationModal(), LogEvaluationModalProps, loadLoggedToday(), ProgressUpdatesData, ProgressUpdatesStep(), analyzeDailyPerformance() (+23 more)
 
 ### Community 34 - "with"
 Cohesion: 0.08
@@ -328,12 +325,12 @@ Cohesion: 0.15
 Nodes (6): colors, evaluateStorageFolderRLS(), loadTranspiledModule(), ProfileDisplayNameHarness, runM5AdversarialProbes(), SettingsPreferencesHarness
 
 ### Community 36 - "Button"
-Cohesion: 0.11
-Nodes (34): react-day-picker, getGoalEditAiLabels(), getGoalEditLabels(), dateInputToDate(), dateInputToStableIso(), DatePopoverField(), DatePopoverFieldProps, EditableGoal (+26 more)
+Cohesion: 0.15
+Nodes (26): lucide-react, voice-glow, GoalTaskStats, DailyFocusQuestionSection(), getIconComponent(), TaskReplaceDialogProps, HomeGoalsSection(), HomeGoalsSectionProps (+18 more)
 
 ### Community 37 - "requireUser"
 Cohesion: 0.28
-Nodes (11): getOpenGoalChallenge(), POST(), POST(), POST(), POST(), ChallengeRpcCode, getChallengeProfileSnapshot(), getErrorMessage() (+3 more)
+Nodes (15): @supabase/supabase-js, getOpenGoalChallenge(), POST(), POST(), POST(), sumGoalPoints(), POST(), ChallengeRpcCode (+7 more)
 
 ### Community 38 - "home/page.tsx"
 Cohesion: 0.16
@@ -344,8 +341,8 @@ Cohesion: 0.16
 Nodes (17): playFocusChime(), INPUT_WIDTHS, MAX_HOURS, MAX_ZOOM, STORAGE_KEY_TIMER, STORAGE_KEY_ZOOM, TIMER_FONT_SIZES, FocusClockDisplay() (+9 more)
 
 ### Community 40 - "DataMiningModal.tsx"
-Cohesion: 0.13
-Nodes (23): DataMiningModal(), DataMiningModalProps, TabType, mineAssociationRules(), GOLF_PLAY_DATASET, METRIX_GOAL_DATASET, METRIX_HABIT_TRANSACTIONS, DecisionTreeClassifier (+15 more)
+Cohesion: 0.12
+Nodes (24): DataMiningCard(), DataMiningModal(), DataMiningModalProps, TabType, mineAssociationRules(), GOLF_PLAY_DATASET, METRIX_GOAL_DATASET, METRIX_HABIT_TRANSACTIONS (+16 more)
 
 ### Community 41 - "goal-exporter.test.ts"
 Cohesion: 0.22
@@ -363,13 +360,13 @@ Nodes (42): 10. دليل التثبيت والتشغيل السريع (Quickstar
 Cohesion: 0.29
 Nodes (5): @supabase/ssr@^0.8.0, @supabase/ssr, config, corsHeaders(), proxy()
 
-### Community 45 - "قاعدة بيانات ماتريكس"
-Cohesion: 0.29
-Nodes (6): الطريقة الأسرع — ملف واحد, اللي ما يكشفه الكود, الملفات المنفصلة, ثلاث مصائد تفشل صامتة, قاعدة بيانات ماتريكس, نقطة تحتاج قرارك
+### Community 45 - "TaskEditDialog.tsx"
+Cohesion: 0.15
+Nodes (25): EndChallengeDialog(), EndChallengeDialogProps, DailyFocusQuestionDialog(), DashboardDialogs(), MINUTE_PRESETS, TaskEditDialog(), TaskEditDialogProps, weightScale() (+17 more)
 
 ### Community 46 - "SubTaskItem.tsx"
-Cohesion: 0.12
-Nodes (20): animateLayoutChanges(), dropAnimationConfig, getIsMounted(), getIsMountedOnServer(), IsOverlayContext, KEYBOARD_SENSOR_OPTIONS, MEASURING_CONFIG, MOUSE_SENSOR_OPTIONS (+12 more)
+Cohesion: 0.08
+Nodes (29): @base-ui/react@^1.8.0, @dnd-kit/core@^6.3.1, @dnd-kit/sortable@^10.0.0, @dnd-kit/utilities@^3.2.2, @base-ui/react, @dnd-kit/core, @dnd-kit/sortable, @dnd-kit/utilities (+21 more)
 
 ### Community 47 - "runM4AdversarialProbes"
 Cohesion: 0.16
@@ -403,17 +400,17 @@ Nodes (11): sharp@^0.35.3, sharp, fs, markSvg, path, sharp, vb, fs (+3 more)
 Cohesion: 0.10
 Nodes (34): DuelScreen(), GoalDetailScreen(), styles, DuelRoom(), DEFAULT_SAMPLE_DATA, GrowthChart(), GrowthChartProps, GrowthDataPoint (+26 more)
 
-### Community 56 - "milestone-image-prompt.ts"
-Cohesion: 0.26
-Nodes (12): buildMilestoneImagePrompt(), BuildMilestoneImagePromptParams, buildMilestonePromptContext(), cleanText(), getGoalSummary(), MilestoneImagePromptContext, normalizePromptStyle(), normalizePromptTasks() (+4 more)
+### Community 56 - "radix-ui"
+Cohesion: 0.33
+Nodes (6): class-variance-authority@^0.7.1, radix-ui@^1.4.3, class-variance-authority, radix-ui, Badge(), badgeVariants
 
 ### Community 57 - "E2E Test Infrastructure & Test Philosophy"
 Cohesion: 0.12
 Nodes (16): 1.1 Opaque-Box, Requirement-Driven Testing, 1.2 Anti-Facade & Forensic Integrity Mandate, 1. Test Philosophy & Principles, 2. Multi-Tier Testing Pyramid & Coverage Thresholds, 3. Feature Inventory & Coverage Mapping, 4.1 Test Runner Invocation, 4. Test Architecture & Directory Layout, 5. Tier 4: Real-World Application Scenarios (+8 more)
 
-### Community 58 - "package.json"
-Cohesion: 0.09
-Nodes (22): @capacitor/core@^7.6.7, @google/genai@^1.38.0, @google/generative-ai@^0.24.1, motion@^13.4.4, @radix-ui/react-dropdown-menu@^2.1.16, @radix-ui/react-select@^2.2.6, react@19.2.3, recharts@^2.15.4 (+14 more)
+### Community 58 - "dashboard/GrowthChart.tsx"
+Cohesion: 0.14
+Nodes (20): BucketMode, ChartType, DAY_BUCKET_RANGES, formatNumber(), getShortDayName(), GrowthChart(), GrowthChartProps, parseLocalDay() (+12 more)
 
 ### Community 59 - "useTranslation.ts"
 Cohesion: 0.24
@@ -427,33 +424,33 @@ Nodes (42): 10. دليل التثبيت والتشغيل السريع (Quickstar
 Cohesion: 0.12
 Nodes (15): Assumptions, Edge Cases, Feature Specification: METRIX React Native Mobile Conversion, Functional Requirements, Key Entities, Measurable Outcomes, Requirements, Success Criteria (+7 more)
 
-### Community 62 - "ProgressLogDialog.tsx"
-Cohesion: 0.19
-Nodes (18): useTaskOperations(), WeeklyReviewCard(), LogModeSelectScreen(), submitMilestoneLog(), submitMultiGoalLog(), submitSingleGoalDailyLog(), syncTaskCheckins(), mergeDaySessionInput() (+10 more)
+### Community 62 - "src/lib/goal-persistence.ts"
+Cohesion: 0.40
+Nodes (4): PersistGoalInput, PersistGoalResult, PersistGoalTaskInput, persistGoalWithTaskTree()
 
-### Community 63 - "@supabase/supabase-js"
-Cohesion: 0.19
-Nodes (10): @supabase/supabase-js, IMAGEKIT_AUTH, migrateAll(), required, supabase, uploadToImageKit(), PersistGoalInput, PersistGoalResult (+2 more)
+### Community 63 - "migrate-to-imagekit.mjs"
+Cohesion: 0.40
+Nodes (5): IMAGEKIT_AUTH, migrateAll(), required, supabase, uploadToImageKit()
 
 ### Community 64 - "CLAUDE.md"
 Cohesion: 0.12
 Nodes (14): AI, Architecture, Auth boundary, Auth email templates, Brand, Commands, Conventions, Data model (+6 more)
 
-### Community 65 - "Dashboard.tsx"
-Cohesion: 0.13
-Nodes (20): DataMiningCard(), DataMiningCardProps, BreakdownRow, copy, DailyLogRow, TaskAggregate, TaskCheckinRow, TaskInsightsProps (+12 more)
+### Community 65 - "task-hierarchy.ts"
+Cohesion: 0.19
+Nodes (16): 4. سجل المشاكل المرتَّب (P0 → P3), 🔴 P0 — يُعالَج أولاً (يومي عمل واحد), 🟠 P1 — عالية الأثر، صفر مخاطرة بصرية, 🟡 P2 — متوسطة الأثر, 🟢 P3 — تحسينات بنيوية, Dashboard(), buildTaskHierarchy(), calculateDailyCap() (+8 more)
 
-### Community 66 - "Language"
-Cohesion: 0.17
-Nodes (15): DailyFocusHistorySection(), DailyFocusHistorySectionProps, DailyFocusQuestionSectionProps, DailyFocusSuggestionsList(), DailyFocusSuggestionsListProps, DailyFocusPanel(), DailyFocusPanelProps, DailyFocusQuestionDialogProps (+7 more)
-
-### Community 67 - "surfaces.ts"
+### Community 66 - "Dashboard.tsx"
 Cohesion: 0.14
-Nodes (17): GoalGeneratingStepProps, GoalInvestigatingStepProps, envelope(), intensityOf(), LABELS, MatrixOrb(), MatrixOrbProps, MatrixOrbState (+9 more)
+Nodes (21): DashboardDialogsProps, DataMiningCardProps, TaskPatch, BreakdownRow, copy, DailyLogRow, TaskAggregate, TaskCheckinRow (+13 more)
+
+### Community 67 - "goal-creator-types.ts"
+Cohesion: 0.16
+Nodes (13): DIFFICULTY_RATES, DIFFICULTY_TIERS, GoalCreatorPageProps, GoalCreatorStep, GoalUnderstanding, InvestigationQuestion, InvestigationResult, LegacyTask (+5 more)
 
 ### Community 68 - "weekly-review/route.ts"
-Cohesion: 0.29
-Nodes (8): computeGoalProjection(), daysBetween(), GoalProjection, GoalProjectionInput, PaceTone, ProjectionCopy, startOfDay(), toIsoDateKey()
+Cohesion: 0.25
+Nodes (9): POST(), computeGoalProjection(), daysBetween(), GoalProjection, GoalProjectionInput, PaceTone, ProjectionCopy, startOfDay() (+1 more)
 
 ### Community 69 - "useAuth.tsx"
 Cohesion: 0.12
@@ -463,25 +460,25 @@ Nodes (19): AuthCallback(), styles, RootLayout(), RootNavigation(), styles, expo
 Cohesion: 0.15
 Nodes (12): Assumptions, Edge Cases, Feature Specification: [FEATURE NAME], Functional Requirements, Key Entities *(include if feature involves data)*, Measurable Outcomes, Requirements *(mandatory)*, Success Criteria *(mandatory)* (+4 more)
 
-### Community 71 - "app/page.tsx"
+### Community 71 - "src/lib/api.ts"
 Cohesion: 0.37
 Nodes (9): Web and mobile share one codebase, @capacitor/app, useCapacitorAuth(), isNativeApp(), setAccessToken(), checkLaunchUrl(), exchangeCode(), extractCode() (+1 more)
 
 ### Community 72 - "SubTaskItem.tsx"
-Cohesion: 0.13
-Nodes (28): FocusModals(), FocusModalsProps, FocusTaskList(), FocusTaskListProps, FocusModeTaskData, useFocusModeState(), getErrorMessage(), sinkCompleted() (+20 more)
+Cohesion: 0.15
+Nodes (23): FocusModalsProps, FocusTabHeader(), FocusTaskList(), FocusTaskListProps, FocusModeTaskData, useFocusModeState(), getErrorMessage(), sinkCompleted() (+15 more)
 
 ### Community 73 - "GoalCreatorPage.tsx"
-Cohesion: 0.15
-Nodes (23): extractDurationDaysFromAnswers(), extractFlatTasks(), isApiErrorResponse(), isArabicText(), isInvestigationResult(), isPlanResult(), additionKeyFor(), ApiErrorResponse (+15 more)
+Cohesion: 0.23
+Nodes (19): تفاصيل مراحل المعالج:, تفاصيل مراحل المعالج:, extractDurationDaysFromAnswers(), extractFlatTasks(), isApiErrorResponse(), isArabicText(), isInvestigationResult(), isPlanResult() (+11 more)
 
 ### Community 74 - "mobile/src/lib/goal-exporter.ts"
 Cohesion: 0.26
 Nodes (11): computeGoalExportAnalytics(), exportAndShareGoal(), exportGoalMarkdownDirect(), fetchFullGoalExportData(), FullGoalExportData, generateGoalMarkdownDossier(), GoalExportAnalytics, shareGoalDossier() (+3 more)
 
 ### Community 75 - "OrbitDock.tsx"
-Cohesion: 0.16
-Nodes (18): 1. Mobile Framework Selection: Expo vs. Bare React Native, 2. Navigation Architecture: Expo Router v4 & Orbit Dock, 3. Persistent Supabase Authentication & Storage, 4. Bilingual Support & Native RTL Handling, 5. Visual Theme & Brand Consistency, Technical Research & Architecture Decisions: METRIX Mobile, GoalTitleReveal(), GoalTitleRevealProps (+10 more)
+Cohesion: 0.29
+Nodes (12): GoalTitleReveal(), GoalTitleRevealProps, DockGoal, DockItem(), DockItemProps, GooeyContext, OrbitDock(), OrbitDockProps (+4 more)
 
 ### Community 77 - "📅 The 7-Day Campaign Blueprint"
 Cohesion: 0.18
@@ -496,16 +493,16 @@ Cohesion: 0.17
 Nodes (11): Phase 10: Full-Fidelity In-App Web Integration & Convergence (Priority: P1), Phase 1: Setup & Legacy Cleanup, Phase 2: Foundational (Core Infrastructure), Phase 3: User Story 1 - Authentication & Session (Priority: P1), Phase 4: User Story 2 - Dashboard & Task Check-ins (Priority: P1), Phase 5: User Story 3 - Daily Progress Logging & AI Evaluation (Priority: P2), Phase 6: User Story 4 - Goal Creation & Management (Priority: P2), Phase 7: User Story 5 - Challenges & Leaderboards (Priority: P3) (+3 more)
 
 ### Community 80 - "by-goal/route.ts"
-Cohesion: 0.29
-Nodes (10): buildParticipantScore(), getRecentEvents(), maxIso(), noneSnapshot(), ParticipantRow, POST(), ScoreSlice, startOfUtcDay() (+2 more)
+Cohesion: 0.26
+Nodes (12): buildParticipantScore(), getRecentEvents(), maxIso(), noneSnapshot(), parseValidLocalMidnight(), ParticipantRow, POST(), resolveDayStart() (+4 more)
 
 ### Community 81 - "@supabase/supabase-js"
 Cohesion: 0.23
 Nodes (16): buildCompetitorsLeaderboard(), computeRemainingDays(), extractAvatarUrl(), extractDisplayName(), initialsFromDisplayName(), MASKED_GOAL_PLACEHOLDER, MinimalAuthUser, resolveTodayStart() (+8 more)
 
-### Community 82 - "DayCalendarCell.tsx"
-Cohesion: 0.07
-Nodes (43): 10. كيف تتحقّق من هذا التقرير, 1. الخلاصة التنفيذية, 2.1 ثلاث ميزات سقطت بصمت من `FocusTab`, 2.2 ~2,384 سطر غير مُودَع في مكان واحد فقط, 2. 🔴 P0 — اكتُشف أثناء التدقيق: انحدار feature + خطر فقدان عمل, 3.1 الأدوات المتاحة, 3.2 خط أساس lint الحقيقي (تصحيح رقم `CLAUDE.md`), 3.3 فخّ صامت في `npm test` (+35 more)
+### Community 82 - "DayCalendarGrid.tsx"
+Cohesion: 0.19
+Nodes (16): CalendarCell, DayCalendarTooltipData, getDayBadgeLabel(), HEAT_SURFACE, HEAT_TEXT, HEAT_TIERS, HEAT_TODAY_RING, HeatTier (+8 more)
 
 ### Community 83 - "scenarios.test.mjs"
 Cohesion: 0.35
@@ -544,24 +541,24 @@ Cohesion: 0.22
 Nodes (8): 1. Goal (`goals`), 2. SubLayer / Task Hierarchy (`sub_layers`), 3. Task Check-in (`task_checkins`), 4. Daily Progress Log (`daily_logs`), 5. Challenge & Duel Room (`challenges` & `challenge_participants`), Core Entities & Schemas, Data Model: METRIX Mobile Application, Storage Buckets
 
 ### Community 93 - "utils.ts"
-Cohesion: 0.11
-Nodes (19): 💬 أرشيف التوجيهات والملاحظات من Telegram, DashboardDialogs(), DashboardDialogsProps, TaskPatch, TaskProgressRingProps, ToastNotification(), ToastNotificationProps, WeeklyReviewCardProps (+11 more)
+Cohesion: 0.20
+Nodes (17): DayCalendarFooter(), DayCalendarGrid(), Log, DayCalendarHeader(), DayCalendarHeaderProps, MonthPickerItem, DayCalendarSkeleton(), DayCalendarTooltip() (+9 more)
 
-### Community 94 - "goal-dates.ts"
-Cohesion: 0.36
-Nodes (6): calendarDaysSinceGoalCreation(), calendarDaysUntilGoalEnd(), getSuggestionsUnlockStatus(), GoalEndDaysChip, GoalEndDaysTone, SUGGESTIONS_REQUIRED_DAYS
+### Community 94 - "app/page.tsx"
+Cohesion: 0.23
+Nodes (9): Goal, Home(), PendingNavigation, OrbitShell(), OrbitShellProps, CachedData, getCachedItem(), setCachedItem() (+1 more)
 
 ### Community 96 - "m6-2-challenger-remediation-stress.test.mjs"
 Cohesion: 0.22
 Nodes (7): dailyFocusPath, dailyFocusSrc, milestoneModalPath, milestoneModalSrc, progressLogPath, progressLogSrc, scanDir()
 
-### Community 97 - "WelcomeDialog.tsx"
-Cohesion: 0.22
-Nodes (13): COPY, Slide, SLIDES, WelcomeDialog(), WelcomeDialogProps, isOnboardingStage(), ONBOARDING_RELEASE_DATE, ONBOARDING_STAGE_KEY (+5 more)
+### Community 97 - "ReleaseNotesDialog.tsx"
+Cohesion: 0.29
+Nodes (10): COPY, ReleaseNotesDialog(), ReleaseNotesDialogProps, CONTACTS, hasSeenRelease(), LAST_SEEN_RELEASE_METADATA_KEY, RELEASES, SEEN_RELEASE_KEY (+2 more)
 
-### Community 98 - "GooeyIndicator.tsx"
-Cohesion: 0.20
-Nodes (14): bezier(), build(), clamp01(), compile(), Drop, GooeyIndicator(), GooeyIndicatorProps, PillState (+6 more)
+### Community 98 - "WelcomeDialog.tsx"
+Cohesion: 0.22
+Nodes (12): COPY, Slide, SLIDES, WelcomeDialog(), WelcomeDialogProps, isOnboardingStage(), ONBOARDING_RELEASE_DATE, ONBOARDING_STAGE_KEY (+4 more)
 
 ### Community 99 - "TEST READY: METRIX Mobile E2E Test Suite"
 Cohesion: 0.25
@@ -587,13 +584,13 @@ Nodes (6): author, description, keywords, license, name, version
 Cohesion: 0.29
 Nodes (4): fontArabic, fontLatin, metadata, viewport
 
-### Community 105 - "ManualGoalCreatorPage.tsx"
-Cohesion: 0.26
-Nodes (10): formatDurationLabel(), GoalLaunchCelebrationModal(), GoalLaunchCelebrationModalProps, ManualTaskDraft, TIME_PRESETS, ManualReviewStep(), ManualReviewStepProps, ManualTasksStep() (+2 more)
+### Community 105 - "GooeyIndicator.tsx"
+Cohesion: 0.20
+Nodes (14): bezier(), build(), clamp01(), compile(), Drop, GooeyIndicator(), GooeyIndicatorProps, PillState (+6 more)
 
-### Community 106 - "task-hierarchy.ts"
-Cohesion: 0.33
-Nodes (10): buildTaskHierarchy(), calculateDailyCap(), clamp(), getScorableTasks(), normalizeFrequency(), normalizeTaskRow(), normalizeTaskType(), SubtaskBreakdownItem (+2 more)
+### Community 106 - "task-colors.ts"
+Cohesion: 0.27
+Nodes (10): TaskAddModalInner(), TaskColorPicker(), AUTO_TASK_COLOR_OPTIONS, getTaskAccent(), hashSeed(), LEGACY_TASK_COLOR_ALIASES, normalizeTaskColorKey(), TASK_COLOR_OPTIONS (+2 more)
 
 ### Community 107 - "Endpoints"
 Cohesion: 0.33
@@ -623,9 +620,9 @@ Nodes (4): ar, en, TranslationKey, Translations
 Cohesion: 0.40
 Nodes (4): [Category 1], [Category 2], [CHECKLIST TYPE] Checklist: [FEATURE NAME], Notes
 
-### Community 114 - "utils.ts"
-Cohesion: 0.16
-Nodes (26): lucide-react, voice-glow, GoalTaskStats, DailyFocusQuestionSection(), GoalsListProps, getIconComponent(), HomeGoalsSection(), HomeGoalsSectionProps (+18 more)
+### Community 114 - "DailyFocusSession"
+Cohesion: 0.17
+Nodes (15): DailyFocusHistorySection(), DailyFocusHistorySectionProps, DailyFocusQuestionSectionProps, DailyFocusSuggestionsList(), DailyFocusSuggestionsListProps, DailyFocusPanel(), DailyFocusPanelProps, DailyFocusQuestionDialogProps (+7 more)
 
 ### Community 115 - "PULL_REQUEST_TEMPLATE.md"
 Cohesion: 0.50
@@ -640,56 +637,52 @@ Cohesion: 0.43
 Nodes (5): API_BASE_URL, apiUrl(), fetchApi(), getAuthHeaders(), getAuthToken()
 
 ### Community 123 - "ref_node_assert"
-Cohesion: 0.15
-Nodes (5): PlanArchitectService, PlanPhase, PlanStrategyResult, PlanTaskItem, SequentialPlanOutput
+Cohesion: 0.13
+Nodes (7): calendarDaysSinceGoalCreation(), getSuggestionsUnlockStatus(), PlanArchitectService, PlanPhase, PlanStrategyResult, PlanTaskItem, SequentialPlanOutput
 
-### Community 124 - "💬 أرشيف التوجيهات والملاحظات من Telegram"
-Cohesion: 0.50
-Nodes (3): 🚀 سجل التحديثات والأتمتة الساعية لمشروع METRIX (METRIX Autopilot Engine), 🛠️ سجل تقييم واختبار المهارات (Skills Audit Log), 📌 لوحة الحالة العامة (Status Dashboard)
+### Community 124 - "GoalReviewStep.tsx"
+Cohesion: 0.60
+Nodes (4): FlatTask, GoalReviewStepProps, ReviewTaskCard(), ReviewTaskCardProps
 
-### Community 125 - "GoalReviewStep"
-Cohesion: 0.52
-Nodes (7): تفاصيل مراحل المعالج:, تفاصيل مراحل المعالج:, GoalGeneratingStep(), GoalInvestigatingStep(), GoalQuestionsStep(), GoalReviewStep(), TaskReplaceDialog()
+### Community 125 - "TaskSkipPopover.tsx"
+Cohesion: 0.18
+Nodes (7): د. لوحة التحكم اليومية وإدارة شجرة المهام (Dashboard & Task Tree), د. لوحة التحكم اليومية وإدارة شجرة المهام (Dashboard & Task Tree), TaskCriteriaDialog(), TaskCriteriaDialogProps, SKIP_REASONS, TaskSkipPopover(), TaskSkipPopoverProps
 
-### Community 127 - "app/page.tsx"
-Cohesion: 0.22
-Nodes (10): Goal, Home(), PendingNavigation, Dashboard(), OrbitShell(), OrbitShellProps, CachedData, getCachedItem() (+2 more)
+### Community 127 - "Technical Research & Architecture Decisions: METRIX Mobile"
+Cohesion: 0.29
+Nodes (6): 1. Mobile Framework Selection: Expo vs. Bare React Native, 2. Navigation Architecture: Expo Router v4 & Orbit Dock, 3. Persistent Supabase Authentication & Storage, 4. Bilingual Support & Native RTL Handling, 5. Visual Theme & Brand Consistency, Technical Research & Architecture Decisions: METRIX Mobile
+
+### Community 128 - "ManualReviewStep.tsx"
+Cohesion: 0.67
+Nodes (3): formatDurationLabel(), ManualReviewStep(), ManualReviewStepProps
 
 ### Community 136 - "language.ts"
-Cohesion: 0.20
-Nodes (13): copy, UpdatePasswordPage(), PrivacyPolicyPage(), TermsPage(), classify(), ErrorKey, getAuthErrorMessage(), MESSAGES (+5 more)
+Cohesion: 0.23
+Nodes (10): copy, LoginPage(), PrivacyPolicyPage(), TermsPage(), BrandLockup(), applyDocumentLanguage(), DEFAULT_LANGUAGE, LANGUAGE_STORAGE_KEY (+2 more)
 
-### Community 139 - "TaskSkipPopover"
-Cohesion: 0.40
-Nodes (5): د. لوحة التحكم اليومية وإدارة شجرة المهام (Dashboard & Task Tree), د. لوحة التحكم اليومية وإدارة شجرة المهام (Dashboard & Task Tree), TaskCriteriaDialog(), TaskCriteriaDialogProps, TaskSkipPopover()
-
-### Community 140 - "GoalReviewStep.tsx"
-Cohesion: 0.48
-Nodes (5): FlatTask, WEEK_DAYS, GoalReviewStepProps, ReviewTaskCard(), ReviewTaskCardProps
-
-### Community 141 - "DayLogDetailsModal.tsx"
-Cohesion: 0.50
-Nodes (4): DayCalendarLog, DayLogDetailsModal(), DayLogDetailsModalProps, hasArabicText()
+### Community 139 - "FocusModals"
+Cohesion: 0.22
+Nodes (8): 💬 أرشيف التوجيهات والملاحظات من Telegram, 🚀 سجل التحديثات والأتمتة الساعية لمشروع METRIX (METRIX Autopilot Engine), 🛠️ سجل تقييم واختبار المهارات (Skills Audit Log), 📌 لوحة الحالة العامة (Status Dashboard), FocusModals(), TaskAddModal(), TaskDeleteConfirmDialog(), TaskDeleteConfirmDialogProps
 
 ## Knowledge Gaps
 - **3 isolated node(s):** `PATH`, `NODE_ENV`, `expo/tsconfig.base`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 943 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **25 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 953 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **18 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react` connect `react-native` to `challenge/index.ts`, `answer-helpers.ts`, `dashboard/GrowthChart.tsx`, `lucide-react-native`, `cn`, `mobile/package.json`, `language.ts`, `TaskAppearancePicker.tsx`, `TaskSkipPopover`, `create-goal/index.tsx`, `DayLogDetailsModal.tsx`, `GoalReviewStep.tsx`, `ManualGoalCreatorPage.tsx`, `GoalsList.tsx`, `progress-log-actions.ts`, `ActivityCard.tsx`, `useDashboardData.ts`, `Language`, `lib/daily-focus.ts`, `src_lib_translations_language`, `Button`, `home/page.tsx`, `TaskFocusMode.tsx`, `DataMiningModal.tsx`, `SubTaskItem.tsx`, `goal/[id].tsx`, `useTranslation.ts`, `ProgressLogDialog.tsx`, `Dashboard.tsx`, `Language`, `surfaces.ts`, `useAuth.tsx`, `app/page.tsx`, `SubTaskItem.tsx`, `GoalCreatorPage.tsx`, `OrbitDock.tsx`, `DayCalendarCell.tsx`, `utils.ts`, `WelcomeDialog.tsx`, `GooeyIndicator.tsx`, `ManualGoalCreatorPage.tsx`, `utils.ts`, `app/page.tsx`?**
-  _High betweenness centrality (0.173) - this node is a cross-community bridge._
+- **Why does `react` connect `react-native` to `challenge/index.ts`, `answer-helpers.ts`, `ManualReviewStep.tsx`, `lucide-react-native`, `createClient`, `cn`, `mobile/package.json`, `language.ts`, `IconPicker.tsx`, `FocusModals`, `create-goal/index.tsx`, `utils.ts`, `ManualDurationStep.tsx`, `📋 جدول المهام الساعية (Hourly Execution Ledger)`, `progress-log-actions.ts`, `goal-edit-types.tsx`, `useDashboardData.ts`, `Language`, `lib/daily-focus.ts`, `Button`, `daily-log-feedback.ts`, `Button`, `home/page.tsx`, `TaskFocusMode.tsx`, `DataMiningModal.tsx`, `TaskEditDialog.tsx`, `SubTaskItem.tsx`, `goal/[id].tsx`, `radix-ui`, `dashboard/GrowthChart.tsx`, `useTranslation.ts`, `Dashboard.tsx`, `goal-creator-types.ts`, `useAuth.tsx`, `src/lib/api.ts`, `SubTaskItem.tsx`, `GoalCreatorPage.tsx`, `OrbitDock.tsx`, `DayCalendarGrid.tsx`, `utils.ts`, `app/page.tsx`, `ReleaseNotesDialog.tsx`, `WelcomeDialog.tsx`, `GooeyIndicator.tsx`, `task-colors.ts`, `DailyFocusSession`, `GoalReviewStep.tsx`, `TaskSkipPopover.tsx`?**
+  _High betweenness centrality (0.199) - this node is a cross-community bridge._
 - **Are the 66 inferred relationships involving `📋 جدول المهام الساعية (Hourly Execution Ledger)` (e.g. with `icon()` and `LoginPage()`) actually correct?**
   _`📋 جدول المهام الساعية (Hourly Execution Ledger)` has 66 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `PATH`, `NODE_ENV`, `expo/tsconfig.base` to the rest of the system?**
   _3 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `challenge/index.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.10112994350282486 - nodes in this community are weakly interconnected._
-- **Why does `cn()` connect `cn` to `challenge/index.ts`, `answer-helpers.ts`, `dashboard/GrowthChart.tsx`, `TaskAppearancePicker.tsx`, `TaskSkipPopover`, `GoalReviewStep.tsx`, `DayLogDetailsModal.tsx`, `ManualGoalCreatorPage.tsx`, `GoalsList.tsx`, `progress-log-actions.ts`, `ActivityCard.tsx`, `useDashboardData.ts`, `Language`, `src_lib_translations_language`, `Button`, `TaskFocusMode.tsx`, `DataMiningModal.tsx`, `SubTaskItem.tsx`, `ProgressLogDialog.tsx`, `Dashboard.tsx`, `Language`, `surfaces.ts`, `SubTaskItem.tsx`, `GoalCreatorPage.tsx`, `OrbitDock.tsx`, `DayCalendarCell.tsx`, `utils.ts`, `ManualGoalCreatorPage.tsx`, `utils.ts`, `GoalReviewStep`, `app/page.tsx`?**
-  _High betweenness centrality (0.105) - this node is a cross-community bridge._
+  _Cohesion score 0.09783183500793231 - nodes in this community are weakly interconnected._
+- **Why does `cn()` connect `cn` to `challenge/index.ts`, `answer-helpers.ts`, `IconPicker.tsx`, `utils.ts`, `ManualDurationStep.tsx`, `📋 جدول المهام الساعية (Hourly Execution Ledger)`, `progress-log-actions.ts`, `goal-edit-types.tsx`, `Language`, `Button`, `daily-log-feedback.ts`, `Button`, `TaskFocusMode.tsx`, `DataMiningModal.tsx`, `TaskEditDialog.tsx`, `SubTaskItem.tsx`, `radix-ui`, `dashboard/GrowthChart.tsx`, `task-hierarchy.ts`, `Dashboard.tsx`, `goal-creator-types.ts`, `SubTaskItem.tsx`, `GoalCreatorPage.tsx`, `OrbitDock.tsx`, `DayCalendarGrid.tsx`, `utils.ts`, `app/page.tsx`, `task-colors.ts`, `DailyFocusSession`, `GoalReviewStep.tsx`, `TaskSkipPopover.tsx`?**
+  _High betweenness centrality (0.100) - this node is a cross-community bridge._
 - **Should `answer-helpers.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.06886338393187708 - nodes in this community are weakly interconnected._
-- **Why does `@supabase/supabase-js` connect `@supabase/supabase-js` to `WelcomeDialog.tsx`, `useAuth.tsx`, `mobile/package.json`, `requireUser`, `SubTaskItem.tsx`, `goal-exporter.test.ts`, `mobile/src/lib/goal-exporter.ts`, `next`, `by-goal/route.ts`, `types/index.ts`, `@supabase/supabase-js`, `Language`, `lib/daily-focus.ts`, `ProgressLogDialog.tsx`, `app/page.tsx`?**
-  _High betweenness centrality (0.049) - this node is a cross-community bridge._
+  _Cohesion score 0.07017543859649122 - nodes in this community are weakly interconnected._
+- **Why does `📋 جدول المهام الساعية (Hourly Execution Ledger)` connect `📋 جدول المهام الساعية (Hourly Execution Ledger)` to `challenge/index.ts`, `cn`, `build_svg.py`, `language.ts`, `IconPicker.tsx`, `FocusModals`, `ManualDurationStep.tsx`, `progress-log-actions.ts`, `goal-edit-types.tsx`, `Language`, `lib/daily-focus.ts`, `Button`, `daily-log-feedback.ts`, `Button`, `TaskFocusMode.tsx`, `TaskEditDialog.tsx`, `Dashboard.tsx`, `SubTaskItem.tsx`, `GoalCreatorPage.tsx`, `OrbitDock.tsx`, `utils.ts`, `AvatarModalHarness`, `task-colors.ts`, `DailyFocusSession`, `GoalReviewStep.tsx`, `TaskSkipPopover.tsx`?**
+  _High betweenness centrality (0.061) - this node is a cross-community bridge._

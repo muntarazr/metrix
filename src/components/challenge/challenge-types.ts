@@ -65,6 +65,9 @@ export interface ChallengeHistoryItem {
   challengeId: string;
   createdAt: string;
   endedAt: string;
+  meScore?: number;
+  opponentScore?: number;
+  winner?: "me" | "opponent" | "tie" | null;
   me: {
     displayName: string;
     avatarUrl: string | null;

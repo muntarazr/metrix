@@ -22,6 +22,7 @@ export async function POST(req: NextRequest) {
       logs = [],
       history = [],
       rejectedSuggestions = [],
+      loggedDaysCount,
       answer,
       existingQuestion,
       date,
@@ -37,6 +38,7 @@ export async function POST(req: NextRequest) {
       date,
       history,
       rejectedSuggestions,
+      loggedDaysCount,
       language,
     });
 

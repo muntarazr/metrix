@@ -65,6 +65,12 @@ export async function evaluateDailyLog(
   goalContext: any = {},
   mainTasksInput: any[] = [],
   calculateTimeBonus: boolean = false,
+  savedAchievements?: Array<{
+    id: string;
+    title: string;
+    description?: string | null;
+    points?: number | null;
+  }>,
 ) {
   const safetyCheck = checkContentSafety(userLog);
   if (!safetyCheck.isSafe) {
@@ -129,6 +135,12 @@ TIME-BASED BONUS:
     ? `CURRENT USER LOCAL TIME: ${goalContext.local_time}. If this is morning/afternoon, encourage the user to keep going for the rest of the day. If evening/night, summarize the day's total harvest.`
     : "";
 
+  const achievementInstructions = `
+ACHIEVEMENTS:
+- If SAVED ACHIEVEMENTS are provided and the user's log clearly demonstrates completing one of them, return "matchedAchievement" with its exact "id", "title", and agreed "points" from SAVED ACHIEVEMENTS. Otherwise return null.
+- If the user's log demonstrates a notable brand-new milestone or achievement earned today that is NOT in SAVED ACHIEVEMENTS, you may optionally return "discoveredAchievement" with { "title", "description", "points" } (whole integer points). Otherwise return null.
+`;
+
   const systemPrompt = `
 SYSTEM ROLE:
 You are "Daily Judge & Accountability Coach" for METRIX.
@@ -151,7 +163,7 @@ SCORING RULES:
 - MAX BASE POINTS today = ${maxBasePoints}
 - ABSOLUTE DAILY CAP = ${dynamicDailyCap}
 - total_points_awarded = min(ABSOLUTE DAILY CAP, sum(task points) + bonus)
-${timeBonusInstruction}
+${timeBonusInstruction}${achievementInstructions}
 ANTI-GAMING & FAIRNESS:
 - Repeated/copied logs => conservative score and warning in reason.
 - If progress is weak, reasons should clearly state what was missing from the completion criteria.
@@ -177,6 +189,8 @@ OUTPUT JSON ONLY:
   "bonus_points": number,
   "coach_message": "string",
   "comparison_with_previous": "string",
+  "matchedAchievement": {"id": "string", "title": "string", "points": number} | null,
+  "discoveredAchievement": {"title": "string", "description": "string", "points": number} | null,
   "safe_redirection": {"message": "string", "alternatives": ["string"]}
 }
 `;
@@ -188,6 +202,20 @@ OUTPUT JSON ONLY:
             date: log.created_at,
             points_awarded: log.ai_score,
             what_user_reported: log.user_input?.substring(0, 150),
+          })),
+          null,
+          2,
+        )}`
+      : "";
+
+  const savedAchievementsContext =
+    Array.isArray(savedAchievements) && savedAchievements.length > 0
+      ? `\nSAVED ACHIEVEMENTS (active milestones with agreed points):\n${JSON.stringify(
+          savedAchievements.map((achievement) => ({
+            id: achievement.id,
+            title: achievement.title,
+            description: achievement.description || "",
+            points: Number(achievement.points) || 0,
           })),
           null,
           2,
@@ -221,7 +249,7 @@ ${userLog}
 <<<END_USER_INPUT>>>
 
 WORD COUNT: ${userLog.trim().split(/\s+/).length}
-${previousLogsContext}
+${previousLogsContext}${savedAchievementsContext}
 `;
 
   try {
@@ -272,6 +300,55 @@ ${previousLogsContext}
     const basePoints = Math.round(clamp(sumSubtaskPoints, 0, maxBasePoints));
     const responseBonusPoints = bonusPoints;
 
+    let matchedAchievement: {
+      id: string;
+      title: string;
+      points: number;
+    } | null = null;
+    if (
+      parsed?.matchedAchievement &&
+      typeof parsed.matchedAchievement === "object" &&
+      Array.isArray(savedAchievements) &&
+      savedAchievements.length > 0
+    ) {
+      const matchedId = String(parsed.matchedAchievement.id || "");
+      const found = savedAchievements.find((a) => a.id === matchedId);
+      if (found) {
+        const agreedPoints =
+          found.points !== null && found.points !== undefined
+            ? Number(found.points)
+            : Number(parsed.matchedAchievement.points);
+        matchedAchievement = {
+          id: found.id,
+          title: found.title,
+          points: Math.round(Math.max(0, agreedPoints || 0)),
+        };
+      }
+    }
+
+    let discoveredAchievement: {
+      title: string;
+      description: string;
+      points: number;
+    } | null = null;
+    if (
+      parsed?.discoveredAchievement &&
+      typeof parsed.discoveredAchievement === "object" &&
+      typeof parsed.discoveredAchievement.title === "string" &&
+      parsed.discoveredAchievement.title.trim()
+    ) {
+      discoveredAchievement = {
+        title: parsed.discoveredAchievement.title.trim(),
+        description:
+          typeof parsed.discoveredAchievement.description === "string"
+            ? parsed.discoveredAchievement.description.trim()
+            : "",
+        points: Math.round(
+          clamp(Number(parsed.discoveredAchievement.points) || 0, 0, 20),
+        ),
+      };
+    }
+
     const mainBreakdown = deriveMainBreakdown(
       hierarchy as MainTask[],
       normalizedSubtaskBreakdown,
@@ -305,6 +382,8 @@ ${previousLogsContext}
       base_points: basePoints,
       bonus_points: responseBonusPoints,
       total_points_awarded: totalAwarded,
+      matchedAchievement,
+      discoveredAchievement,
       day_label: performance.copy.day_label,
       comparison_message: performance.copy.comparison_message,
       warning_message: performance.copy.warning_message,

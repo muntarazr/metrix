@@ -52,10 +52,9 @@ export function ScoreCard({
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-3 gap-1.5 sm:gap-2">
+      <div className="mt-3 grid grid-cols-2 gap-1.5 sm:gap-2">
         <MetricBox label={todayLabel} value={numberFormatter.format(score.today)} toneClass={valueClass} />
         <MetricBox label={last7Label} value={numberFormatter.format(score.last7Days)} />
-        <MetricBox label={totalLabel} value={numberFormatter.format(score.total)} />
       </div>
     </div>
   );

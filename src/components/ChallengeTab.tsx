@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Swords, Trophy } from 'lucide-react';
+import { Activity, Award, ChevronDown, ChevronUp, Swords, Trophy } from 'lucide-react';
 import type { CompetitorsApiResponse, CompetitorsResponseData } from '@/app/api/competitors/types';
 import { translations } from '@/lib/translations';
 import { cn } from '@/lib/utils';
@@ -17,7 +17,7 @@ import { LoadingSkeleton } from './challenge/LoadingSkeleton';
 import { FeedbackBanner } from './challenge/FeedbackBanner';
 import { ScrollArea } from '@/components/ui/scroll-area';
 
-type ChallengeSection = 'competitors' | 'friends';
+type ChallengeSection = 'competitors' | 'friends' | 'achievements';
 
 export default function ChallengeTab({ goalId, language = 'ar' }: ChallengeTabProps) {
   const t = translations[language];
@@ -47,6 +47,17 @@ export default function ChallengeTab({ goalId, language = 'ar' }: ChallengeTabPr
 
   const numberFormatter = useMemo(
     () => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }),
+    [locale],
+  );
+
+  const eventTimeFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      }),
     [locale],
   );
 
@@ -127,7 +138,6 @@ export default function ChallengeTab({ goalId, language = 'ar' }: ChallengeTabPr
     fetchCompetitors();
     fetchHistory();
 
-    // Refresh only when user returns to the tab (not on a fixed 20s timer)
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         fetchSnapshot(true);
@@ -161,6 +171,18 @@ export default function ChallengeTab({ goalId, language = 'ar' }: ChallengeTabPr
   useEffect(() => {
     setShowAllEvents(false);
   }, [snapshot.challengeId, snapshot.status]);
+
+  const handleSectionChange = (nextSection: ChallengeSection) => {
+    setActiveSection(nextSection);
+    setFeedback(null);
+  };
+
+  const handleFriendsDialogOpenChange = (open: boolean) => {
+    setFriendsDialogOpen(open);
+    if (!open) {
+      setFeedback(null);
+    }
+  };
 
   const handleCreate = async () => {
     if (!beginAction('create')) return;
@@ -241,6 +263,7 @@ export default function ChallengeTab({ goalId, language = 'ar' }: ChallengeTabPr
   const canToggleEvents = snapshot.recentEvents.length > 4;
   const hasHeadToHead = Boolean(snapshot.me && snapshot.opponent);
   const isPendingGuest = snapshot.status === 'pending' && snapshot.me?.role === 'guest';
+  const showDuelFeed = hasHeadToHead && (snapshot.status === 'active' || snapshot.status === 'ended');
 
   const leadText =
     snapshot.status === 'pending'
@@ -249,51 +272,47 @@ export default function ChallengeTab({ goalId, language = 'ar' }: ChallengeTabPr
         ? ui.tied
         : `${numberFormatter.format(Math.abs(totalDelta))} ${ui.points}`;
 
-  if (loading && competitorsLoading) {
-    return (
-      <div className="h-full min-h-0" dir={isArabic ? 'rtl' : 'ltr'}>
-        <LoadingSkeleton />
-      </div>
-    );
-  }
+  const formatEventDate = (iso: string) => {
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime()) ? '—' : eventTimeFormatter.format(date);
+  };
 
   return (
     <div className="h-full min-h-0 flex flex-col gap-2 sm:gap-2.5" dir={isArabic ? 'rtl' : 'ltr'}>
-      <FeedbackBanner feedback={feedback} />
+      <FeedbackBanner feedback={!friendsDialogOpen ? feedback : null} />
 
       <ScrollArea className="flex-1 min-h-0" dir={isArabic ? 'rtl' : 'ltr'}>
         <div className="space-y-2 pe-0.5 pb-1">
-          {/* Unified Column Card: Tab Navigation + Competitors / Friends View */}
-          <div className="rounded-xl border border-border/50 bg-card shadow-sm overflow-hidden">
+          <div className="rounded-xl border border-border/50 bg-card shadow-sm overflow-clip">
             <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between border-b border-border/50 px-2 py-1.5 sm:px-2.5 sm:py-2">
               <div
                 role="tablist"
                 aria-label={isArabic ? 'تنقل قسم المنافسات' : 'Competitions navigation'}
-                className="grid grid-cols-2 sm:inline-flex items-center gap-1 rounded-xl border border-border/60 bg-muted/50 p-0.5"
+                className="grid grid-cols-3 sm:inline-flex items-center gap-1 rounded-xl border border-border/60 bg-muted/50 p-0.5"
               >
                 <button
                   type="button"
                   role="tab"
                   aria-selected={activeSection === 'competitors'}
-                  onClick={() => setActiveSection('competitors')}
+                  onClick={() => handleSectionChange('competitors')}
                   className={cn(
-                    'flex h-7.5 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer touch-manipulation select-none',
+                    'flex h-7.5 items-center justify-center gap-1.5 rounded-lg px-2 sm:px-2.5 text-xs font-semibold transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer touch-manipulation select-none',
                     activeSection === 'competitors'
                       ? 'bg-card text-foreground shadow-xs border border-border/60'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
                   <Trophy className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{isArabic ? 'لوحة التقدم للمنافسين' : 'Competitors Progress'}</span>
+                  <span className="truncate">{isArabic ? 'الترتيب العام' : 'Leaderboard'}</span>
                 </button>
 
                 <button
                   type="button"
                   role="tab"
                   aria-selected={activeSection === 'friends'}
-                  onClick={() => setActiveSection('friends')}
+                  onClick={() => handleSectionChange('friends')}
                   className={cn(
-                    'flex h-7.5 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer touch-manipulation select-none',
+                    'flex h-7.5 items-center justify-center gap-1.5 rounded-lg px-2 sm:px-2.5 text-xs font-semibold transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer touch-manipulation select-none',
                     activeSection === 'friends'
                       ? 'bg-card text-foreground shadow-xs border border-border/60'
                       : 'text-muted-foreground hover:text-foreground',
@@ -302,21 +321,37 @@ export default function ChallengeTab({ goalId, language = 'ar' }: ChallengeTabPr
                   <Swords className="h-3.5 w-3.5 shrink-0" />
                   <span className="truncate">{isArabic ? 'تحدي مع الأصدقاء' : 'Challenge with Friends'}</span>
                 </button>
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeSection === 'achievements'}
+                  onClick={() => handleSectionChange('achievements')}
+                  className={cn(
+                    'flex h-7.5 items-center justify-center gap-1.5 rounded-lg px-2 sm:px-2.5 text-xs font-semibold transition-all outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer touch-manipulation select-none',
+                    activeSection === 'achievements'
+                      ? 'bg-card text-foreground shadow-xs border border-border/60'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  <Award className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{isArabic ? 'الإنجازات' : 'Achievements'}</span>
+                </button>
               </div>
 
-              {activeSection === 'friends' && (
+              {activeSection === 'friends' && hasHeadToHead && (
                 <button
                   type="button"
                   onClick={() => setFriendsDialogOpen(true)}
-                  className="flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-semibold text-primary-foreground shadow-xs shadow-primary/25 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.2)] transition-all hover:bg-primary/90 active:scale-[0.98] outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ring-offset-background cursor-pointer touch-manipulation select-none"
+                  className="flex h-7.5 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border/60 bg-muted/40 px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted/70 outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer touch-manipulation select-none"
                 >
-                  <Swords className="h-3.5 w-3.5 shrink-0" />
-                  <span>{isArabic ? 'تحدي مع الأصدقاء' : 'Challenge with Friends'}</span>
+                  <Swords className="h-3.5 w-3.5 shrink-0 text-primary" />
+                  <span>{isArabic ? 'إدارة التحدي' : 'Manage Duel'}</span>
                 </button>
               )}
             </div>
 
-            {activeSection === 'competitors' ? (
+            {activeSection === 'competitors' && (
               <CompetitorsLeaderboard
                 data={competitorsData}
                 loading={competitorsLoading}
@@ -324,73 +359,185 @@ export default function ChallengeTab({ goalId, language = 'ar' }: ChallengeTabPr
                 isArabic={isArabic}
                 numberFormatter={numberFormatter}
                 onRetry={() => fetchCompetitors(false)}
+                currentGoalId={goalId}
                 embedded
               />
-            ) : hasHeadToHead ? (
+            )}
+
+            {activeSection === 'friends' && (
+              loading ? (
+                <div className="p-2 sm:p-2.5">
+                  <LoadingSkeleton />
+                </div>
+              ) : hasHeadToHead ? (
+                <div className="space-y-2.5 p-2 sm:p-2.5">
+                  <BoardCard
+                    snapshot={snapshot}
+                    isArabic={isArabic}
+                    locale={locale}
+                    numberFormatter={numberFormatter}
+                    ui={ui}
+                    t={t}
+                  />
+
+                  {showDuelFeed && (
+                    <section className="rounded-xl border border-border/50 bg-card p-3 sm:p-4 shadow-sm">
+                      <div className="mb-2.5 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-border/60 bg-muted/50 text-muted-foreground">
+                            <Activity className="h-3.5 w-3.5" />
+                          </div>
+                          <h3 className="text-xs sm:text-sm font-bold tracking-tight text-foreground">
+                            {isArabic ? 'نشاط التحدي' : 'Duel Activity Feed'}
+                          </h3>
+                        </div>
+
+                        <span className="rounded-full border border-border/60 bg-muted/30 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-muted-foreground">
+                          {numberFormatter.format(snapshot.recentEvents.length)}
+                        </span>
+                      </div>
+
+                      {visibleEvents.length === 0 ? (
+                        <div className="rounded-xl border border-dashed border-border/70 bg-muted/20 px-3 py-4 text-center text-xs text-muted-foreground">
+                          {isArabic ? 'لا توجد نقاط مسجلة في هذا التحدي بعد.' : 'No duel activity recorded yet.'}
+                        </div>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {visibleEvents.map((event, idx) => {
+                            const isMe = event.actor === 'me';
+                            const actorName = isMe ? meName : opponentName;
+
+                            return (
+                              <div
+                                key={`${event.logId ?? event.createdAt}-${idx}`}
+                                className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/25 px-2.5 py-2"
+                              >
+                                <div className="min-w-0 flex items-center gap-2">
+                                  <span
+                                    className={cn(
+                                      'h-2 w-2 shrink-0 rounded-full',
+                                      isMe ? 'bg-chart-2' : 'bg-primary',
+                                    )}
+                                  />
+                                  <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className="truncate text-xs font-bold text-foreground">
+                                        {actorName}
+                                      </span>
+                                      {event.milestone?.name && (
+                                        <span className="truncate rounded-md border border-border/60 bg-background px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground max-w-[160px]">
+                                          {event.milestone.name}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="text-[10.5px] text-muted-foreground">
+                                      {formatEventDate(event.createdAt)}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <span
+                                  className={cn(
+                                    'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums',
+                                    isMe
+                                      ? 'bg-chart-2/12 text-chart-2'
+                                      : 'bg-primary/10 text-primary',
+                                  )}
+                                >
+                                  +{numberFormatter.format(event.points)} {ui.points}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {canToggleEvents && (
+                        <button
+                          type="button"
+                          onClick={() => setShowAllEvents((prev) => !prev)}
+                          className="mt-2.5 flex h-8 w-full items-center justify-center gap-1 rounded-lg border border-border/60 bg-muted/30 text-xs font-semibold text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors cursor-pointer"
+                        >
+                          {showAllEvents ? (
+                            <>
+                              <ChevronUp className="h-3.5 w-3.5" />
+                              <span>{isArabic ? 'عرض أقل' : 'Show less'}</span>
+                            </>
+                          ) : (
+                            <>
+                              <ChevronDown className="h-3.5 w-3.5" />
+                              <span>
+                                {isArabic
+                                  ? `عرض كل الأحداث (${numberFormatter.format(snapshot.recentEvents.length)})`
+                                  : `Show all (${numberFormatter.format(snapshot.recentEvents.length)})`}
+                              </span>
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </section>
+                  )}
+                </div>
+              ) : (
+                <section className="p-3.5 sm:p-4 text-center space-y-2">
+                  <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary">
+                    <Swords className="h-4.5 w-4.5" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <h3 className="text-sm font-bold text-foreground">
+                      {snapshot.status === 'pending'
+                        ? ui.pendingSummary
+                        : isArabic
+                          ? 'لا يوجد تحدٍ نشط مع صديق حالياً'
+                          : 'No active friend duel right now'}
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      {snapshot.status === 'pending'
+                        ? isPendingGuest
+                          ? ui.pendingGuestSummary
+                          : ui.pendingHostSummary
+                        : ui.noneSummary}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setFriendsDialogOpen(true)}
+                    className="inline-flex h-8.5 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs shadow-primary/25 transition-all hover:bg-primary/90 active:scale-[0.98] cursor-pointer"
+                  >
+                    <Swords className="h-3.5 w-3.5" />
+                    <span>{isArabic ? 'تحدي مع الأصدقاء' : 'Challenge with Friends'}</span>
+                  </button>
+                </section>
+              )
+            )}
+
+            {activeSection === 'achievements' && (
               <div className="p-2 sm:p-2.5">
-                <BoardCard
-                  snapshot={snapshot}
-                  isArabic={isArabic}
+                <ActivityCard
+                  goalId={goalId}
+                  recentEvents={snapshot.recentEvents}
+                  visibleEvents={visibleEvents}
+                  canToggleEvents={canToggleEvents}
+                  showAllEvents={showAllEvents}
+                  onToggleShowAll={() => setShowAllEvents((prev) => !prev)}
+                  meName={meName}
+                  opponentName={opponentName}
+                  meGoalTitle={snapshot.me?.goalTitle}
+                  opponentGoalTitle={snapshot.opponent?.goalTitle}
+                  locale={locale}
                   numberFormatter={numberFormatter}
                   ui={ui}
                   t={t}
                 />
               </div>
-            ) : (
-              <section className="p-3.5 sm:p-4 text-center space-y-2">
-                <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary">
-                  <Swords className="h-4.5 w-4.5" />
-                </div>
-                <div className="space-y-0.5">
-                  <h3 className="text-sm font-bold text-foreground">
-                    {snapshot.status === 'pending'
-                      ? ui.pendingSummary
-                      : isArabic
-                        ? 'لا يوجد تحدٍ نشط مع صديق حالياً'
-                        : 'No active friend duel right now'}
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    {snapshot.status === 'pending'
-                      ? isPendingGuest
-                        ? ui.pendingGuestSummary
-                        : ui.pendingHostSummary
-                      : ui.noneSummary}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setFriendsDialogOpen(true)}
-                  className="inline-flex h-8.5 items-center justify-center gap-2 rounded-xl bg-primary px-4 text-xs font-semibold text-primary-foreground shadow-xs shadow-primary/25 transition-all hover:bg-primary/90 active:scale-[0.98] cursor-pointer"
-                >
-                  <Swords className="h-3.5 w-3.5" />
-                  <span>{isArabic ? 'تحدي مع الأصدقاء' : 'Challenge with Friends'}</span>
-                </button>
-              </section>
             )}
           </div>
-
-          <ActivityCard
-            goalId={goalId}
-            recentEvents={snapshot.recentEvents}
-            visibleEvents={visibleEvents}
-            canToggleEvents={canToggleEvents}
-            showAllEvents={showAllEvents}
-            onToggleShowAll={() => setShowAllEvents((prev) => !prev)}
-            meName={meName}
-            opponentName={opponentName}
-            meGoalTitle={snapshot.me?.goalTitle}
-            opponentGoalTitle={snapshot.opponent?.goalTitle}
-            locale={locale}
-            numberFormatter={numberFormatter}
-            ui={ui}
-            t={t}
-          />
         </div>
       </ScrollArea>
 
       <ChallengeFriendsDialog
         open={friendsDialogOpen}
-        onOpenChange={setFriendsDialogOpen}
+        onOpenChange={handleFriendsDialogOpenChange}
         snapshot={snapshot}
         leadText={leadText}
         isPendingGuest={isPendingGuest}

@@ -25,6 +25,28 @@ import {
   type TodaySessionLogRow,
 } from "./progress-log-helpers";
 
+interface EvaluatedAchievement {
+  id?: string;
+  name?: string;
+  title?: string;
+  description?: string;
+  points?: number;
+  tier?: "minor" | "major" | "legendary";
+}
+
+type EvaluateResponseWithAchievements = EvaluationApiResponse & {
+  matchedAchievement?: EvaluatedAchievement | null;
+  discoveredAchievement?: EvaluatedAchievement | null;
+};
+
+interface DailyLogMilestoneMeta {
+  name: string;
+  description: string;
+  points: number;
+  source: "saved" | "discovered";
+  savedSuggestionId?: string;
+}
+
 export async function calculateUpdatesSnapshot(
   supabase: SupabaseClient,
   goal: {
@@ -434,6 +456,16 @@ export async function submitSingleGoalDailyLog({
     existingSessionBreakdown?.meta,
     todaySession?.ai_score || 0,
   );
+  const previousTaskScore =
+    existingSessionBreakdown?.meta?.last_evaluated_score !== undefined
+      ? Math.round(
+          Number(existingSessionBreakdown.meta.last_evaluated_score) || 0,
+        )
+      : previousAwarded;
+  const previousMilestoneBonus = Math.max(
+    0,
+    previousAwarded - previousTaskScore,
+  );
   const nextEntriesCount =
     (existingSessionBreakdown?.meta?.entries_count ??
       (todaySession ? 1 : 0)) + 1;
@@ -459,10 +491,13 @@ export async function submitSingleGoalDailyLog({
     method: "POST",
     headers: { "Content-Type": "application/json", ...getAuthHeaders() },
     body: JSON.stringify({
+      goalId: goal.id,
       tasks,
       log: combinedLogText,
       previousLogs: previousLogs || [],
       goalContext: {
+        goalId: goal.id,
+        id: goal.id,
         title: goal.title,
         ai_summary: goal.ai_summary || "",
         current_points: goal.current_points || 0,
@@ -482,7 +517,7 @@ export async function submitSingleGoalDailyLog({
 
   const data = (await res
     .json()
-    .catch(() => null)) as EvaluationApiResponse | null;
+    .catch(() => null)) as EvaluateResponseWithAchievements | null;
 
   if (!res.ok) {
     if (data?.error === "quota_exceeded") {
@@ -522,9 +557,46 @@ export async function submitSingleGoalDailyLog({
     };
   }
 
-  const reevaluatedTotal = Math.round(Number(data.total_points_awarded) || 0);
-  const sessionTotalPoints = Math.round(Math.max(previousAwarded, reevaluatedTotal));
-  const deltaAwarded = Math.round(Math.max(0, sessionTotalPoints - previousAwarded));
+  const matchedAchievement = data.matchedAchievement ?? null;
+  const discoveredAchievement = data.discoveredAchievement ?? null;
+  const activeAchievement = matchedAchievement || discoveredAchievement;
+  const achievementPoints = activeAchievement
+    ? Math.max(0, Math.round(Number(activeAchievement.points) || 0))
+    : 0;
+
+  const milestoneMeta: DailyLogMilestoneMeta | null = activeAchievement
+    ? {
+        name: activeAchievement.name || activeAchievement.title || "",
+        description: activeAchievement.description || "",
+        points: achievementPoints,
+        source: matchedAchievement ? "saved" : "discovered",
+        savedSuggestionId: matchedAchievement?.id,
+      }
+    : null;
+
+  const rawTotalAwarded = Math.round(Number(data.total_points_awarded) || 0);
+  const rawBaseAndBonus =
+    Math.round(Number(data.base_points) || 0) +
+    Math.round(Number(data.bonus_points) || 0);
+  const serverAlreadyIncludedAchievement =
+    achievementPoints > 0 &&
+    data.base_points !== undefined &&
+    rawTotalAwarded >= rawBaseAndBonus + achievementPoints;
+  const effectiveAchievementBonus = serverAlreadyIncludedAchievement
+    ? 0
+    : achievementPoints;
+  const evaluatedTaskScore = serverAlreadyIncludedAchievement
+    ? Math.max(0, rawTotalAwarded - achievementPoints)
+    : rawTotalAwarded;
+
+  const reevaluatedTotal =
+    evaluatedTaskScore + previousMilestoneBonus + effectiveAchievementBonus;
+  const sessionTotalPoints = Math.round(
+    Math.max(previousAwarded, reevaluatedTotal),
+  );
+  const deltaAwarded = Math.round(
+    Math.max(0, sessionTotalPoints - previousAwarded),
+  );
   const previousSessionBonus =
     Math.round(Number(existingSessionBreakdown?.meta?.bonus_points) || 0);
   const deltaBonusPoints = Math.round(Math.max(
@@ -562,7 +634,7 @@ export async function submitSingleGoalDailyLog({
     session_state: "open",
     entries_count: nextEntriesCount,
     last_update_at: nowIso,
-    last_evaluated_score: reevaluatedTotal,
+    last_evaluated_score: Math.max(previousTaskScore, evaluatedTaskScore),
     awarded_points_so_far: sessionTotalPoints,
     delta_awarded: deltaAwarded,
   };
@@ -591,7 +663,7 @@ export async function submitSingleGoalDailyLog({
         : undefined,
   }));
 
-  const logPayload = {
+  const baseLogPayload = {
     goal_id: goal.id,
     user_input: combinedLogText,
     ai_score: Math.round(sessionTotalPoints),
@@ -602,12 +674,29 @@ export async function submitSingleGoalDailyLog({
     ),
   };
 
-  const logResponse = todaySession
+  const logPayload = milestoneMeta
+    ? { ...baseLogPayload, milestone: milestoneMeta }
+    : baseLogPayload;
+
+  let logResponse = todaySession
     ? await supabase
         .from("daily_logs")
         .update(logPayload)
         .eq("id", todaySession.id)
     : await supabase.from("daily_logs").insert(logPayload);
+
+  if (
+    logResponse.error &&
+    milestoneMeta &&
+    /milestone/i.test(logResponse.error.message || "")
+  ) {
+    logResponse = todaySession
+      ? await supabase
+          .from("daily_logs")
+          .update(baseLogPayload)
+          .eq("id", todaySession.id)
+      : await supabase.from("daily_logs").insert(baseLogPayload);
+  }
 
   if (logResponse.error) {
     throw new Error(logResponse.error.message || "Failed to save daily log");
@@ -625,6 +714,30 @@ export async function submitSingleGoalDailyLog({
     if (updateError) {
       throw new Error(updateError.message || "Failed to increment goal points");
     }
+  }
+
+  if (matchedAchievement?.id) {
+    try {
+      await fetch(apiUrl("/api/goal/milestone"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify({
+          action: "delete_user_suggestion",
+          goalId: goal.id,
+          suggestionId: matchedAchievement.id,
+        }),
+      });
+    } catch (err) {
+      console.error("Failed to delete completed user suggestion:", err);
+    }
+  }
+
+  if (activeAchievement && typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("challenge-log-updated", {
+        detail: { goalId: goal.id },
+      }),
+    );
   }
 
   const completedTaskIds = roundedBreakdownItems

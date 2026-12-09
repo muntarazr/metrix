@@ -23,9 +23,9 @@ test('resumes the most advanced stage across account and device', () => {
 });
 
 test('release and contact destinations are consistent', () => {
-  assert.equal(RELEASES[0].version, '1.07');
+  assert.equal(RELEASES[0].version, '1.08');
   assert.ok(RELEASES[0].improvements.ar.length && RELEASES[0].improvements.en.length);
-  assert.equal(RELEASES[1].version, '1.06');
+  assert.equal(RELEASES[1].version, '1.07');
   assert.equal(CONTACTS.github.href, 'https://github.com/muntarazr');
   assert.equal(CONTACTS.telegram.href, 'https://t.me/wbtio2');
   assert.equal(CONTACTS.whatsapp.href, 'https://wa.me/9647846295574');
@@ -33,8 +33,8 @@ test('release and contact destinations are consistent', () => {
 
 test('hasSeenRelease tracks seen state per version across metadata and localStorage', () => {
   assert.equal(seenReleaseStorageKey('user-1'), 'metrix_seen_release:user-1');
-  assert.equal(hasSeenRelease('1.07', undefined, null), false);
-  assert.equal(hasSeenRelease('1.07', { [LAST_SEEN_RELEASE_METADATA_KEY]: '1.06' }, '1.06'), false);
-  assert.equal(hasSeenRelease('1.07', { [LAST_SEEN_RELEASE_METADATA_KEY]: '1.07' }, null), true);
-  assert.equal(hasSeenRelease('1.07', undefined, '1.07'), true);
+  assert.equal(hasSeenRelease('1.08', undefined, null), false);
+  assert.equal(hasSeenRelease('1.08', { [LAST_SEEN_RELEASE_METADATA_KEY]: '1.07' }, '1.07'), false);
+  assert.equal(hasSeenRelease('1.08', { [LAST_SEEN_RELEASE_METADATA_KEY]: '1.08' }, null), true);
+  assert.equal(hasSeenRelease('1.08', undefined, '1.08'), true);
 });

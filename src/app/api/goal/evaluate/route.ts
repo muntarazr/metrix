@@ -27,6 +27,27 @@ export async function POST(req: NextRequest) {
         const quotaResponse = await requireAiQuota(auth.supabase, 'gemini', 'evaluate');
         if (quotaResponse) return quotaResponse;
 
+        const goalId = goalContext?.goalId || body.goalId;
+        let savedAchievements: Array<{
+            id: string;
+            title: string;
+            description?: string | null;
+            points?: number | null;
+        }> = [];
+
+        if (goalId) {
+            const { data: suggestions, error: suggestionsError } = await auth.supabase
+                .from('goal_user_suggestions')
+                .select('id, title, description, points')
+                .eq('goal_id', goalId)
+                .eq('user_id', auth.user.id)
+                .eq('status', 'active');
+
+            if (!suggestionsError && Array.isArray(suggestions)) {
+                savedAchievements = suggestions;
+            }
+        }
+
         const result = await GeminiService.evaluateDailyLog(
             tasks,
             log,
@@ -34,6 +55,7 @@ export async function POST(req: NextRequest) {
             goalContext,
             mainTasks,
             calculateTimeBonus,
+            savedAchievements,
         );
         return NextResponse.json(result);
     } catch (error: unknown) {

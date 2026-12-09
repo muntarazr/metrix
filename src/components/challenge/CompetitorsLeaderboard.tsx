@@ -13,7 +13,14 @@ interface CompetitorsLeaderboardProps {
   numberFormatter: Intl.NumberFormat;
   onRetry: () => void;
   embedded?: boolean;
+  currentGoalId?: string;
 }
+
+type CompetitorEntryWithGoal = CompetitorEntry & {
+  goalId?: string;
+};
+
+const TOP_VISIBLE_THRESHOLD = 5;
 
 function CompetitorStatPill({
   icon: Icon,
@@ -86,10 +93,12 @@ function CompetitorRow({
   entry,
   isArabic,
   numberFormatter,
+  isCurrentGoal = false,
 }: {
   entry: CompetitorEntry;
   isArabic: boolean;
   numberFormatter: Intl.NumberFormat;
+  isCurrentGoal?: boolean;
 }) {
   const rankBadgeClass =
     entry.rank === 1
@@ -111,9 +120,11 @@ function CompetitorRow({
     <div
       className={cn(
         'rounded-xl border px-2.5 py-2 sm:px-3 transition-all',
-        entry.isCurrentUser
-          ? 'border-primary/35 bg-primary/[0.04]'
-          : 'border-border/60 bg-background hover:border-border',
+        isCurrentGoal
+          ? 'border-primary/60 bg-primary/[0.08] ring-1 ring-primary/25'
+          : entry.isCurrentUser
+            ? 'border-primary/35 bg-primary/[0.04]'
+            : 'border-border/60 bg-background hover:border-border',
       )}
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -142,6 +153,11 @@ function CompetitorRow({
                 {isArabic ? 'أنت' : 'You'}
               </span>
             )}
+            {isCurrentGoal && entry.userGoalCount > 1 && (
+              <span className="shrink-0 rounded-full border border-primary/35 bg-primary/10 px-1.5 py-0.5 text-[9.5px] font-bold text-primary leading-none">
+                {isArabic ? 'الهدف الحالي' : 'Current goal'}
+              </span>
+            )}
             <BlurredGoalBadge
               hasGoal={entry.hasGoal}
               goalIndex={entry.goalIndex}
@@ -165,7 +181,7 @@ function CompetitorRow({
           />
           <CompetitorStatPill
             icon={Flame}
-            label={isArabic ? 'جديدة' : 'New'}
+            label={isArabic ? 'اليوم' : 'Today'}
             value={recentPointsValue}
             toneClass="text-primary"
           />
@@ -183,6 +199,7 @@ export function CompetitorsLeaderboard({
   numberFormatter,
   onRetry,
   embedded = false,
+  currentGoalId,
 }: CompetitorsLeaderboardProps) {
   const wrapperClass = embedded
     ? 'p-2 sm:p-2.5'
@@ -218,7 +235,29 @@ export function CompetitorsLeaderboard({
     );
   }
 
-  const competitors = data?.competitors ?? [];
+  const competitors = (data?.competitors ?? []) as CompetitorEntryWithGoal[];
+  const extraCurrentUser = (
+    data as (CompetitorsResponseData & { currentUser?: CompetitorEntryWithGoal | null }) | null
+  )?.currentUser;
+
+  const isMatchingGoal = (entry: CompetitorEntryWithGoal) =>
+    Boolean(currentGoalId && entry.goalId === currentGoalId);
+
+  const userSummaryEntry =
+    competitors.find((entry) => entry.isCurrentUser && isMatchingGoal(entry)) ??
+    competitors.find((entry) => entry.isCurrentUser) ??
+    (extraCurrentUser?.isCurrentUser ? extraCurrentUser : undefined);
+
+  const userIndex = userSummaryEntry
+    ? competitors.findIndex((entry) => entry.id === userSummaryEntry.id)
+    : -1;
+
+  const showStickySummary = Boolean(
+    userSummaryEntry &&
+      (userIndex === -1 ||
+        userIndex >= TOP_VISIBLE_THRESHOLD ||
+        userSummaryEntry.rank > TOP_VISIBLE_THRESHOLD),
+  );
 
   return (
     <section className={wrapperClass}>
@@ -227,15 +266,33 @@ export function CompetitorsLeaderboard({
           {isArabic ? 'لا يوجد منافسون لعرضهم حالياً.' : 'No competitors to display yet.'}
         </div>
       ) : (
-        <div className="space-y-1.5">
-          {competitors.map((entry) => (
-            <CompetitorRow
-              key={entry.id}
-              entry={entry}
-              isArabic={isArabic}
-              numberFormatter={numberFormatter}
-            />
-          ))}
+        <div className="relative">
+          <div className="space-y-1.5">
+            {competitors.map((entry) => (
+              <CompetitorRow
+                key={entry.id}
+                entry={entry}
+                isArabic={isArabic}
+                numberFormatter={numberFormatter}
+                isCurrentGoal={isMatchingGoal(entry)}
+              />
+            ))}
+          </div>
+
+          {showStickySummary && userSummaryEntry && (
+            <div className="sticky bottom-0 z-10 mt-2 rounded-xl border border-primary/30 bg-card/95 backdrop-blur-md p-1.5 shadow-[0_-8px_20px_-8px_rgba(0,0,0,0.2)]">
+              <div className="mb-1 flex items-center justify-between px-1 text-[10px] font-semibold text-primary">
+                <span>{isArabic ? 'ترتيبك الحالي' : 'Your rank'}</span>
+                <span className="tabular-nums">#{numberFormatter.format(userSummaryEntry.rank)}</span>
+              </div>
+              <CompetitorRow
+                entry={userSummaryEntry}
+                isArabic={isArabic}
+                numberFormatter={numberFormatter}
+                isCurrentGoal={isMatchingGoal(userSummaryEntry)}
+              />
+            </div>
+          )}
         </div>
       )}
     </section>

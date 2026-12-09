@@ -1,13 +1,37 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { requireUser } from '@/lib/api-auth';
-import { getChallengeProfileSnapshot, getErrorMessage, parseChallengeRpcError } from '../shared';
+import {
+  getChallengeProfileSnapshot,
+  getErrorMessage,
+  isValidUuid,
+  parseChallengeRpcError,
+  parseJsonBody,
+} from '../shared';
 
 export async function POST(req: NextRequest) {
   try {
-    const { goalId, inviteCode } = await req.json();
+    const { data: body, errorResponse } = await parseJsonBody<{
+      goalId?: unknown;
+      inviteCode?: unknown;
+    }>(req);
+    if (errorResponse) {
+      return errorResponse;
+    }
 
-    if (!goalId || !inviteCode) {
-      return NextResponse.json({ error: 'goalId and inviteCode are required' }, { status: 400 });
+    const goalId = body?.goalId;
+    const rawInviteCode = body?.inviteCode;
+
+    if (!isValidUuid(goalId)) {
+      return NextResponse.json({ error: 'Valid goalId is required' }, { status: 400 });
+    }
+
+    const normalizedInviteCode =
+      rawInviteCode !== null && rawInviteCode !== undefined
+        ? String(rawInviteCode).trim().toUpperCase()
+        : '';
+
+    if (normalizedInviteCode.length === 0) {
+      return NextResponse.json({ error: 'inviteCode is required' }, { status: 400 });
     }
 
     const auth = await requireUser(req);
@@ -20,7 +44,7 @@ export async function POST(req: NextRequest) {
 
     const { data, error } = await supabase
       .rpc('join_goal_challenge', {
-        p_invite_code: String(inviteCode).toUpperCase().trim(),
+        p_invite_code: normalizedInviteCode,
         p_goal_id: goalId,
         p_display_name: displayName,
         p_avatar_url: avatarUrl,

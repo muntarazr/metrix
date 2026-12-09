@@ -1,13 +1,17 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { requireUser } from '@/lib/api-auth';
-import { getErrorMessage, parseChallengeRpcError } from '../shared';
+import { getErrorMessage, isValidUuid, parseChallengeRpcError, parseJsonBody } from '../shared';
 
 export async function POST(req: NextRequest) {
   try {
-    const { challengeId } = await req.json();
+    const { data: body, errorResponse } = await parseJsonBody<{ challengeId?: unknown }>(req);
+    if (errorResponse) {
+      return errorResponse;
+    }
 
-    if (!challengeId) {
-      return NextResponse.json({ error: 'challengeId is required' }, { status: 400 });
+    const challengeId = body?.challengeId;
+    if (!isValidUuid(challengeId)) {
+      return NextResponse.json({ error: 'Valid challengeId is required' }, { status: 400 });
     }
 
     const auth = await requireUser(req);
@@ -25,17 +29,32 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: parsed.message, code: parsed.code }, { status: parsed.status });
     }
 
-    let endedAt = new Date().toISOString();
+    let endedAt: string | null = null;
     if (data && typeof data === 'object') {
       const row = Array.isArray(data) ? data[0] : data;
-      if (row?.ended_at) endedAt = row.ended_at;
-    } else {
-      const { data: room } = await supabase
+      if (row && typeof row === 'object' && 'ended_at' in row && typeof row.ended_at === 'string' && row.ended_at) {
+        endedAt = row.ended_at;
+      }
+    }
+
+    if (!endedAt) {
+      const { data: room, error: roomError } = await supabase
         .from('challenge_rooms')
         .select('ended_at')
         .eq('id', challengeId)
         .maybeSingle();
-      if (room?.ended_at) endedAt = room.ended_at;
+
+      if (roomError) {
+        return NextResponse.json({ error: 'Failed to load ended challenge' }, { status: 500 });
+      }
+
+      if (room?.ended_at) {
+        endedAt = room.ended_at;
+      }
+    }
+
+    if (!endedAt) {
+      return NextResponse.json({ error: 'Challenge end timestamp was not recorded' }, { status: 500 });
     }
 
     return NextResponse.json({

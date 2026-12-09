@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Language } from "@/lib/translations";
 import { apiUrl } from "@/lib/api";
-import { getSuggestionsUnlockStatus } from "@/lib/goal-dates";
 import {
   buildDailyFocusHistory,
   buildDailyFocusSessionFromRow,
@@ -23,27 +22,36 @@ interface RawDailyFocusSuggestionPayload {
     title?: string;
     action_summary?: string;
     reason?: string;
+    rejection_reason?: string;
   }>;
   quick_options?: string[];
   applied_ids?: string[];
   addedSuggestionIds?: string[];
   rejected_ids?: string[];
+  rejected_reasons?: Record<string, string>;
 }
 
 function parseRawSuggestionsPayload(currentSuggestions: unknown): {
-  rawItems: unknown[];
+  rawItems: Array<Record<string, unknown>>;
   quickOptions: string[];
+  rejectedReasons: Record<string, string>;
 } {
-  let rawItems: unknown[] = [];
+  let rawItems: Array<Record<string, unknown>> = [];
   let quickOptions: string[] = [];
+  let rejectedReasons: Record<string, string> = {};
   if (currentSuggestions && typeof currentSuggestions === "object" && currentSuggestions !== null) {
     const s = currentSuggestions as RawDailyFocusSuggestionPayload;
-    rawItems = Array.isArray(s.items) ? s.items : [];
+    rawItems = Array.isArray(s.items)
+      ? (s.items as Array<Record<string, unknown>>)
+      : [];
     quickOptions = Array.isArray(s.quick_options) ? s.quick_options : [];
+    if (s.rejected_reasons && typeof s.rejected_reasons === "object") {
+      rejectedReasons = { ...s.rejected_reasons };
+    }
   } else if (Array.isArray(currentSuggestions)) {
-    rawItems = currentSuggestions;
+    rawItems = currentSuggestions as Array<Record<string, unknown>>;
   }
-  return { rawItems, quickOptions };
+  return { rawItems, quickOptions, rejectedReasons };
 }
 
 interface UseDailyFocusSessionOptions {
@@ -126,10 +134,15 @@ export function useDailyFocusSession({
     ],
   );
 
-  const suggestionsUnlockStatus = useMemo(
-    () => getSuggestionsUnlockStatus(goal.created_at),
-    [goal.created_at],
-  );
+  const loggedDaysWithPointsCount = useMemo(() => {
+    const distinctDates = new Set<string>();
+    for (const log of logs) {
+      if ((Number(log.ai_score) || 0) > 0 && typeof log.created_at === "string" && log.created_at.trim()) {
+        distinctDates.add(log.created_at.split("T")[0]);
+      }
+    }
+    return distinctDates.size;
+  }, [logs]);
 
   const recentFocusLogs = useMemo(() => compactDailyFocusLogs(logs), [logs]);
 
@@ -142,6 +155,26 @@ export function useDailyFocusSession({
   );
 
   const answeredDailyFocusCount = answeredDailyFocusRows.length;
+
+  const suggestionsUnlockStatus = useMemo(() => {
+    const requiredDays = DAILY_FOCUS_REQUIRED_DAYS;
+    const isUnlocked =
+      loggedDaysWithPointsCount >= requiredDays &&
+      answeredDailyFocusCount >= requiredDays;
+    const remainingLoggedDays = Math.max(0, requiredDays - loggedDaysWithPointsCount);
+    const remainingAnsweredDays = Math.max(0, requiredDays - answeredDailyFocusCount);
+
+    return {
+      isUnlocked,
+      isLocked: !isUnlocked,
+      requiredDays,
+      loggedDaysCount: loggedDaysWithPointsCount,
+      answeredDaysCount: answeredDailyFocusCount,
+      daysPassed: loggedDaysWithPointsCount,
+      daysUntilUnlock: Math.max(remainingLoggedDays, remainingAnsweredDays),
+      daysRemaining: Math.max(remainingLoggedDays, remainingAnsweredDays),
+    };
+  }, [answeredDailyFocusCount, loggedDaysWithPointsCount]);
 
   const todayDailyFocusRow = useMemo(
     () =>
@@ -213,11 +246,15 @@ export function useDailyFocusSession({
     }) => {
       let existingApplied: string[] = [];
       let existingRejected: string[] = [];
+      let existingRejectedReasons: Record<string, string> = {};
       if (todayDailyFocusRow && typeof todayDailyFocusRow.suggestions === "object" && todayDailyFocusRow.suggestions !== null) {
         const s = todayDailyFocusRow.suggestions as RawDailyFocusSuggestionPayload;
         if (Array.isArray(s.applied_ids)) existingApplied = s.applied_ids;
         else if (Array.isArray(s.addedSuggestionIds)) existingApplied = s.addedSuggestionIds;
         if (Array.isArray(s.rejected_ids)) existingRejected = s.rejected_ids;
+        if (s.rejected_reasons && typeof s.rejected_reasons === "object") {
+          existingRejectedReasons = { ...s.rejected_reasons };
+        }
       }
 
       const suggestionsPayload = {
@@ -225,6 +262,7 @@ export function useDailyFocusSession({
         quick_options: payload.quick_options || [],
         applied_ids: existingApplied,
         rejected_ids: existingRejected,
+        rejected_reasons: existingRejectedReasons,
       };
 
       const { data, error } = await supabase
@@ -304,12 +342,20 @@ export function useDailyFocusSession({
             const s = row.suggestions as RawDailyFocusSuggestionPayload;
             if (Array.isArray(s.rejected_ids) && Array.isArray(s.items)) {
               const rejectedIds = s.rejected_ids;
+              const rejectedReasons =
+                s.rejected_reasons && typeof s.rejected_reasons === "object"
+                  ? s.rejected_reasons
+                  : {};
               return s.items
                 .filter((item) => item?.id && rejectedIds.includes(item.id))
                 .map((item) => ({
                   title: item?.title,
                   action_summary: item?.action_summary,
                   reason: item?.reason,
+                  rejection_reason:
+                    (item?.id && rejectedReasons[item.id]) ||
+                    item?.rejection_reason ||
+                    "",
                 }));
             }
           }
@@ -325,6 +371,7 @@ export function useDailyFocusSession({
             logs: recentFocusLogs,
             history: dailyFocusHistory,
             rejectedSuggestions: rejectedSuggestionsHistory,
+            loggedDaysCount: loggedDaysWithPointsCount,
             answer: submittedAnswer || undefined,
             existingQuestion:
               options?.existingQuestion ||
@@ -389,7 +436,10 @@ export function useDailyFocusSession({
             (savedRow.answer && savedRow.answered_at ? 1 : 0);
         const nextSession = buildDailyFocusSessionFromRow(savedRow, {
           answeredDaysCount: computedAnsweredDaysCount,
+          loggedDaysCount: loggedDaysWithPointsCount,
           requiredAnswerDays: normalized.required_answer_days,
+          requiredLoggedDays:
+            normalized.required_logged_days || DAILY_FOCUS_REQUIRED_DAYS,
         });
 
         nextSession.answer_coaching = normalized.answer_coaching;
@@ -397,6 +447,10 @@ export function useDailyFocusSession({
         nextSession.suggestions_unlocked = normalized.suggestions_unlocked;
         nextSession.answered_days_count = normalized.answered_days_count;
         nextSession.required_answer_days = normalized.required_answer_days;
+        nextSession.logged_days_count =
+          normalized.logged_days_count ?? loggedDaysWithPointsCount;
+        nextSession.required_logged_days =
+          normalized.required_logged_days ?? DAILY_FOCUS_REQUIRED_DAYS;
         if (normalized.quick_options && normalized.quick_options.length > 0) {
           nextSession.quick_options = normalized.quick_options;
         }
@@ -424,6 +478,7 @@ export function useDailyFocusSession({
       dailyFocusHistory,
       dailyFocusRows,
       language,
+      loggedDaysWithPointsCount,
       recentFocusLogs,
       tasks,
       todayDailyFocusRow,
@@ -458,13 +513,17 @@ export function useDailyFocusSession({
           prev.date === todayDailyFocusRow.prompt_date &&
           prev.question === todayDailyFocusRow.question &&
           prev.answer === (todayDailyFocusRow.answer || "") &&
-          prev.answered_at === todayDailyFocusRow.answered_at
+          prev.answered_at === todayDailyFocusRow.answered_at &&
+          prev.logged_days_count === loggedDaysWithPointsCount &&
+          prev.answered_days_count === answeredDailyFocusCount
         ) {
           return prev;
         }
         return buildDailyFocusSessionFromRow(todayDailyFocusRow, {
           answeredDaysCount: answeredDailyFocusCount,
+          loggedDaysCount: loggedDaysWithPointsCount,
           requiredAnswerDays: DAILY_FOCUS_REQUIRED_DAYS,
+          requiredLoggedDays: DAILY_FOCUS_REQUIRED_DAYS,
         });
       });
       setDailyFocusAnswer((prev) => (prev ? prev : todayDailyFocusRow.answer || ""));
@@ -482,6 +541,7 @@ export function useDailyFocusSession({
     dailyFocusRowsLoaded,
     generateDailyFocus,
     loadingTasks,
+    loggedDaysWithPointsCount,
     logsLoaded,
     todayDailyFocusRow,
     todayDateKey,
@@ -685,9 +745,10 @@ export function useDailyFocusSession({
             dailyFocus?.rejectedSuggestionIds || []
           ).filter((id) => id !== suggestionId);
 
-          const { rawItems, quickOptions } = parseRawSuggestionsPayload(
+          const { rawItems, quickOptions, rejectedReasons } = parseRawSuggestionsPayload(
             todayDailyFocusRow?.suggestions,
           );
+          delete rejectedReasons[suggestionId];
 
           await supabase
             .from("daily_focus_answers")
@@ -697,6 +758,7 @@ export function useDailyFocusSession({
                 quick_options: quickOptions,
                 applied_ids: appliedIds,
                 rejected_ids: rejectedIds,
+                rejected_reasons: rejectedReasons,
               },
             })
             .eq("goal_id", goal.id)
@@ -789,9 +851,10 @@ export function useDailyFocusSession({
           dailyFocus?.rejectedSuggestionIds || []
         ).filter((id) => id !== suggestionId);
 
-        const { rawItems, quickOptions } = parseRawSuggestionsPayload(
+        const { rawItems, quickOptions, rejectedReasons } = parseRawSuggestionsPayload(
           todayDailyFocusRow?.suggestions,
         );
+        delete rejectedReasons[suggestionId];
 
         await supabase
           .from("daily_focus_answers")
@@ -801,6 +864,7 @@ export function useDailyFocusSession({
               quick_options: quickOptions,
               applied_ids: appliedIds,
               rejected_ids: rejectedIds,
+              rejected_reasons: rejectedReasons,
             },
           })
           .eq("goal_id", goal.id)
@@ -849,7 +913,10 @@ export function useDailyFocusSession({
   );
 
   const handleRejectDailyFocusSuggestion = useCallback(
-    async (suggestionId: string) => {
+    async (suggestionId: string, reason?: string) => {
+      const trimmedReason = (reason || "").trim();
+      if (!trimmedReason) return;
+
       const appliedIds = (
         dailyFocus?.appliedSuggestionIds ||
         dailyFocus?.addedSuggestionIds ||
@@ -862,22 +929,43 @@ export function useDailyFocusSession({
         ]),
       );
 
-      const { rawItems, quickOptions } = parseRawSuggestionsPayload(
+      const { rawItems, quickOptions, rejectedReasons } = parseRawSuggestionsPayload(
         todayDailyFocusRow?.suggestions,
       );
+
+      const nextRejectedReasons = {
+        ...rejectedReasons,
+        [suggestionId]: trimmedReason,
+      };
+      const nextRawItems = rawItems.map((item) =>
+        item?.id === suggestionId
+          ? { ...item, rejection_reason: trimmedReason }
+          : item,
+      );
+
+      const nextSuggestionsPayload = {
+        items: nextRawItems,
+        quick_options: quickOptions,
+        applied_ids: appliedIds,
+        rejected_ids: rejectedIds,
+        rejected_reasons: nextRejectedReasons,
+      };
 
       await supabase
         .from("daily_focus_answers")
         .update({
-          suggestions: {
-            items: rawItems,
-            quick_options: quickOptions,
-            applied_ids: appliedIds,
-            rejected_ids: rejectedIds,
-          },
+          suggestions: nextSuggestionsPayload,
         })
         .eq("goal_id", goal.id)
         .eq("prompt_date", todayDateKey);
+
+      setDailyFocusRows((currentRows) =>
+        currentRows.map((row) =>
+          row.prompt_date === todayDateKey
+            ? { ...row, suggestions: nextSuggestionsPayload }
+            : row,
+        ),
+      );
 
       updateDailyFocusSession((current) => ({
         ...current,
@@ -885,12 +973,14 @@ export function useDailyFocusSession({
         appliedSuggestionIds: appliedIds,
         rejectedSuggestionIds: rejectedIds,
         suggestions: current.suggestions.map((s) =>
-          s.id === suggestionId ? { ...s, status: "rejected" } : s,
+          s.id === suggestionId
+            ? { ...s, status: "rejected", rejection_reason: trimmedReason }
+            : s,
         ),
       }));
 
       showSuccessToast(
-        isArabic ? "تم رفض الاقتراح" : "Suggestion rejected",
+        isArabic ? "تم رفض الاقتراح وحفظ السبب" : "Suggestion rejected & reason saved",
       );
     },
     [
@@ -915,28 +1005,50 @@ export function useDailyFocusSession({
         dailyFocus?.addedSuggestionIds ||
         [];
 
-      const { rawItems, quickOptions } = parseRawSuggestionsPayload(
+      const { rawItems, quickOptions, rejectedReasons } = parseRawSuggestionsPayload(
         todayDailyFocusRow?.suggestions,
       );
+      const nextRejectedReasons = { ...rejectedReasons };
+      delete nextRejectedReasons[suggestionId];
+
+      const nextRawItems = rawItems.map((item) => {
+        if (item?.id !== suggestionId) return item;
+        const rest = { ...item };
+        delete rest.rejection_reason;
+        return rest;
+      });
+
+      const nextSuggestionsPayload = {
+        items: nextRawItems,
+        quick_options: quickOptions,
+        applied_ids: appliedIds,
+        rejected_ids: rejectedIds,
+        rejected_reasons: nextRejectedReasons,
+      };
 
       await supabase
         .from("daily_focus_answers")
         .update({
-          suggestions: {
-            items: rawItems,
-            quick_options: quickOptions,
-            applied_ids: appliedIds,
-            rejected_ids: rejectedIds,
-          },
+          suggestions: nextSuggestionsPayload,
         })
         .eq("goal_id", goal.id)
         .eq("prompt_date", todayDateKey);
+
+      setDailyFocusRows((currentRows) =>
+        currentRows.map((row) =>
+          row.prompt_date === todayDateKey
+            ? { ...row, suggestions: nextSuggestionsPayload }
+            : row,
+        ),
+      );
 
       updateDailyFocusSession((current) => ({
         ...current,
         rejectedSuggestionIds: rejectedIds,
         suggestions: current.suggestions.map((s) =>
-          s.id === suggestionId ? { ...s, status: "pending" } : s,
+          s.id === suggestionId
+            ? { ...s, status: "pending", rejection_reason: undefined }
+            : s,
         ),
       }));
     },
@@ -966,6 +1078,7 @@ export function useDailyFocusSession({
     dailyFocusPromptStorageKey,
     suggestionsUnlockStatus,
     answeredDailyFocusCount,
+    loggedDaysWithPointsCount,
     dailyFocusHistory,
     missedDailyFocusHistory,
     fetchDailyFocusRows,

@@ -16,7 +16,7 @@ export function GoalTitleReveal({ title, isArabic }: GoalTitleRevealProps) {
   }
 
   const triggerClassName =
-    'w-full truncate text-[11px] leading-5 text-muted-foreground transition-colors hover:text-foreground';
+    'w-full truncate text-[11px] leading-5 text-muted-foreground underline decoration-dotted decoration-muted-foreground/50 underline-offset-2 transition-colors hover:text-foreground cursor-pointer';
   const titleStyle = { textAlign: isArabic ? ('right' as const) : ('left' as const) };
 
   return (
